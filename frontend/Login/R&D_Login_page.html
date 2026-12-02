@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R&D Login Page</title>
+    <script src="login_page.js" defer></script>
+    <style>
+        body{
+            margin:0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Times New Roman', Times, serif;
+            background-color:rgb(255, 255, 255);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        div{
+            margin: 10px;
+        }
+        main{
+            border: 1px solid rgb(231, 88, 88);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(122, 39, 35, 0.322);
+        }
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background-color: rgb(232, 90, 58);
+            display: flex;
+            align-items: center;
+            padding: 0 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .logo {
+            position: absolute;
+            top: -5px;
+            left: 10px;
+        }
+
+        .logo img {
+            width: 70px;
+            height: 75px;
+            object-fit: contain;
+        }
+
+        .header {
+            margin-top: 0px;
+            width: 100%;
+            height: 80px;
+            background-color: rgba(255, 0, 0, 0.945);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .form-group {
+            display: grid;
+            grid-template-columns: 110px 1fr;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            text-align: right;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        @media (max-width: 480px) {
+
+            .form-group {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+
+            .form-group label {
+                text-align: left;
+            }
+
+        }
+        form button {
+            display: block;
+            background-color: #ed2024;
+            color: white;
+            width: 100px;
+            padding: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            margin: 7px auto;
+            cursor: pointer;
+        }
+        form button:hover {
+            background-color: #c9181d;
+           
+        }
+        .password-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-box input {
+            width: 100%;
+            padding: 10px;
+            padding-right: 40px;
+        }
+
+        .password-box span {
+            position: absolute;
+            right: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .forgot-password {
+            text-align: right;
+            margin-top: -15px;
+            margin-bottom: 20px;
+        }
+
+        .forgot-password a {
+            color: #ed2024;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .forgot-password a:hover {
+            text-decoration: underline;
+            color: #c9181d;
+        }
+        
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="logo">
+            <img src="Gemini_Generated_Image_beefvabeefvabeef.png" alt="KCE">
+        </div>
+        
+    </header>
+
+    <main id="login-main">
+        <h2 style="margin-bottom: 50px;">Login </h2>
+
+        <form action="#loginrequest">
+
+            <div class="form-group">
+                <label for="login-ID">Email / UID :</label>
+                <input type="text" id="login-ID"
+                         placeholder="Enter Email / UID" name="email"
+                         autocomplete="email"
+                         required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password :</label>
+                <div class="password-box">
+                <input type="password" id="login-password" name="password"
+                        autocomplete="current-password"
+                        placeholder="Enter your Password"
+                        minlength="8" required>
+                        <span id="togglePassword">👁</span>
+                </div>
+            </div>
+            <div class="forgot-password">
+                <a href="#forgotpassword">Forgot Password?</a>
+            </div>
+           
+            <div class="remember">
+                <input type="checkbox" id="login-remember">
+                <label for="login-remember">Remember me</label>
+            </div>
+
+            <div>
+                <button type="submit">LOGIN</button>
+            </div>
+        </form>
+    </main>
+</body>
+</html>
