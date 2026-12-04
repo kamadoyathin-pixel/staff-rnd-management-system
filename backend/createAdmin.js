@@ -17,12 +17,15 @@ async function createAdmin() {
             return;
         }
 
-        const passwordHash = await bcrypt.hash("Admin@123", 12);
+        const passwordHash = await bcrypt.hash(
+            process.env.ADMIN_PASSWORD,
+            12
+        );
 
         const admin = new User({
-            uid: "ADMIN001",
-            email: "admin@example.com",
-            passwordHash: passwordHash,
+            uid: process.env.ADMIN_UID,
+            email: process.env.ADMIN_EMAIL,
+            passwordHash,
             role: "admin"
         });
 
@@ -31,7 +34,7 @@ async function createAdmin() {
         console.log("Admin account created successfully!");
 
     } catch (error) {
-        console.log(error.message);
+        console.log("Admin creation failed:", error.message);
     } finally {
         await mongoose.disconnect();
     }

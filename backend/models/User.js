@@ -1,16 +1,20 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
-    uid: {
+    facultyId: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        trim: true
     },
 
     email: {
         type: String,
         required: true,
-        unique: true
+        unique: true,
+        lowercase: true,
+        trim: true
     },
 
     passwordHash: {
@@ -22,6 +26,11 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ["admin", "staff"],
         default: "staff"
+    },
+
+    isActive: {
+        type: Boolean,
+        default: true
     }
 
 }, { timestamps: true });

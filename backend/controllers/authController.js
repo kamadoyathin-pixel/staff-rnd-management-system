@@ -13,11 +13,11 @@ const login = async (req, res) => {
             });
         }
 
-        // Find user using UID or email
+        // Find user using facultyID or email
         const user = await User.findOne({
             $or: [
-                { uid: loginId },
-                { email: loginId }
+                { facultyId: loginId },
+                { email: loginId.toLowerCase() }
             ]
         });
 
@@ -26,6 +26,13 @@ const login = async (req, res) => {
                 message: "Invalid login credentials"
             });
         }
+
+        if (!user.isActive) {
+            return res.status(403).json({
+                message: "Your account has been deactivated"
+            });
+        }
+
 
         // Compare entered password with stored hash
         const isMatch = await bcrypt.compare(
@@ -54,7 +61,7 @@ const login = async (req, res) => {
             message: "Login successful",
             token,
             user: {
-                uid: user.uid,
+                facultyId: user.facultyId,
                 email: user.email,
                 role: user.role
             }
