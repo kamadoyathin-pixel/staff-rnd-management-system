@@ -1,0 +1,933 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>R&D Book Insertion Page</title>
+
+    <style>
+
+        /* =========================
+           GENERAL STYLING
+        ========================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: rgb(250, 229, 223);
+            min-height: 100vh;
+            padding: 30px 0;
+        }
+
+
+        /* =========================
+           NAVIGATION HEADER
+        ========================== */
+
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 40px);
+            max-width: 1150px;
+
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+
+            padding: 12px 25px;
+            background: #ffffff;
+
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+
+            z-index: 1000;
+
+            transition: top 0.3s ease,
+                        transform 0.3s ease,
+                        opacity 0.3s ease;
+        }
+
+        .logo img {
+            display: block;
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            gap: 12px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: #222;
+            padding: 11px 24px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.25s ease;
+        }
+
+        .nav a:hover{
+            
+            background: rgb(235, 120, 84);
+            color: white;
+        
+        }
+        
+
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .profile {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+        }
+
+        .profile a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            color: #222;
+            text-decoration: none;
+            transition: 0.25s ease;
+        }
+
+        .profile a:hover {
+            background: rgb(235, 120, 84);
+            color: white;
+        }
+
+
+        /* =========================
+           MAIN PAGE LAYOUT
+        ========================== */
+
+        #book-form {
+            margin-top: 100px;
+        }
+
+        .page-layout {
+            width: 92%;
+            max-width: 1250px;
+            margin: 30px auto;
+
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+
+            align-items: stretch;
+        }
+
+
+        /* =========================
+           BOOK INFORMATION
+        ========================== */
+
+        .book-information {
+            width: 100%;
+            padding: 35px;
+
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .book-information h2 {
+            text-align: center;
+            font-size: 26px;
+            color: #1e3a5f;
+            margin-bottom: 35px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 25px;
+        }
+
+        .form-group > label {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .form-group input[type="text"] {
+            width: 65%;
+            padding: 12px;
+            font-size: 15px;
+
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            outline: none;
+
+            transition: border-color 0.3s;
+        }
+
+        .form-group input[type="text"]:focus {
+            border-color: rgb(235, 120, 84);
+            box-shadow: 0 0 5px rgba(235, 120, 84, 0.2);
+        }
+
+        .form-group input[type="file"] {
+            width: 65%;
+            padding: 12px;
+            font-size: 14px;
+
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            background-color: #fafafa;
+        }
+
+
+        /* =========================
+           BOOK STATUS OPTIONS
+        ========================== */
+
+        .status-options {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .status-options label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            font-size: 15px;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .status-options input[type="radio"] {
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+            accent-color: rgb(235, 120, 84);
+        }
+
+
+        /* =========================
+           SUBMIT BUTTON
+        ========================== */
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 35px;
+        }
+
+        .submit-btn {
+            width: 110px;
+            padding: 12px;
+
+            background-color: rgb(235, 120, 84);
+            color: white;
+
+            border: none;
+            border-radius: 6px;
+
+            font-size: 16px;
+            cursor: pointer;
+
+            transition: background-color 0.3s;
+        }
+
+        .submit-btn:hover {
+            background-color: rgb(230, 81, 35);
+        }
+
+
+        /* =========================
+           BOOK TRACKING SECTION
+        ========================== */
+
+        .tracking-container {
+            width: 100%;
+            padding: 30px 25px;
+
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .tracking-container h2 {
+            font-size: 24px;
+            color: #1e3a5f;
+            margin-bottom: 10px;
+        }
+
+        .tracking-subtitle {
+            font-size: 15px;
+            color: #777;
+            margin-bottom: 45px;
+        }
+
+
+        /* =========================
+           HORIZONTAL PROGRESS TRACKER
+        ========================== */
+
+        .progress-tracker {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+
+            position: relative;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* Connecting Line */
+
+        .progress-line {
+            position: absolute;
+
+            top: 15px;
+            left: 15px;
+            right: 15px;
+
+            height: 4px;
+            background-color: #ddd;
+
+            z-index: 0;
+        }
+
+        /* Progress Line Active */
+
+        .progress-line::before {
+            content: "";
+
+            position: absolute;
+            top: 0;
+            left: 0;
+
+            width: 100%;
+            height: 100%;
+
+            background-color: #269b91;
+
+            transition: background-color 0.3s;
+        }
+
+        /* Individual Progress Steps */
+
+        .progress-step {
+            width: 50%;
+            position: relative;
+            z-index: 1;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+
+            text-align: center;
+        }
+
+        /* Progress Circles */
+
+        .progress-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 16px;
+            font-weight: bold;
+
+            background-color: #ddd;
+            color: white;
+
+            border: 3px solid white;
+
+            transition: all 0.3s ease;
+        }
+
+        /* Submitted Circle */
+
+        .submitted-circle {
+            background-color: #269b91;
+            outline: 2px solid #269b91;
+        }
+
+        /* Default Decision Circle */
+
+        .decision-circle {
+            background-color: #f59e0b;
+            outline: 2px solid #f59e0b;
+        }
+
+        /* Accepted - Green Glow */
+
+        .tracking-container.accepted .decision-circle {
+            background-color: #16a34a;
+            outline: 3px solid #16a34a;
+
+            box-shadow: 0 0 10px 4px rgba(22, 163, 74, 0.45);
+        }
+
+        .tracking-container.accepted .progress-line::before {
+            background-color: #16a34a;
+        }
+
+        /* Rejected - Red Glow */
+
+        .tracking-container.rejected .decision-circle {
+            background-color: #dc2626;
+            outline: 3px solid #dc2626;
+
+            box-shadow: 0 0 10px 4px rgba(220, 38, 38, 0.45);
+        }
+
+        .tracking-container.rejected .progress-line::before {
+            background-color: #dc2626;
+        }
+
+        /* In Progress - Orange Glow */
+
+        .tracking-container.in-progress .decision-circle {
+            background-color: #f59e0b;
+            outline: 3px solid #f59e0b;
+
+            box-shadow: 0 0 10px 4px rgba(245, 158, 11, 0.4);
+        }
+
+        .tracking-container.in-progress .progress-line::before {
+            background-color: #ddd;
+        }
+
+        /* Progress Labels */
+
+        .progress-step p {
+            margin-top: 18px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .tracking-container.accepted #decisionText {
+            color: #16a34a;
+        }
+
+        .tracking-container.rejected #decisionText {
+            color: #dc2626;
+        }
+
+        .tracking-container.in-progress #decisionText {
+            color: #d97706;
+        }
+
+
+        /* =========================
+           RESPONSIVE DESIGN
+        ========================== */
+
+        @media (max-width: 768px) {
+
+            .header {
+                width: calc(100% - 24px);
+                top: 12px;
+                padding: 9px 14px;
+            }
+
+            .logo img {
+                width: 36px;
+                height: 36px;
+            }
+
+            .nav {
+                gap: 4px;
+            }
+
+            .nav a {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+
+            .page-layout {
+                grid-template-columns: 1fr;
+                width: 95%;
+                gap: 20px;
+            }
+
+            .Book-information {
+                padding: 20px;
+            }
+
+            .form-group input[type="text"],
+            .form-group input[type="file"] {
+                width: 100%;
+            }
+
+            .status-options {
+                gap: 20px;
+            }
+
+            .Book-information h2 {
+                font-size: 22px;
+            }
+
+            .tracking-container {
+                padding: 25px 20px;
+                min-height: 200px;
+            }
+
+            .tracking-container h2 {
+                font-size: 22px;
+            }
+        }
+
+        @media (max-width: 400px) {
+
+            .header {
+                grid-template-columns: auto 1fr auto;
+                padding: 8px;
+            }
+
+            .nav a {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+
+            .status-options {
+                gap: 12px;
+            }
+
+            .progress-step p {
+                font-size: 12px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .header,
+            .nav a,
+            .progress-circle,
+            .submit-btn {
+                transition: none;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- =========================
+         NAVIGATION BAR
+    ========================== -->
+
+    <header class="header" id="header">
+
+        <div class="logo">
+            <a href="home.html">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        <nav class="nav">
+            <a href="home.html">Home</a>
+            <a href="#">Reports</a>
+        </nav>
+
+        <div class="profile">
+
+            <a href="profile.html" aria-label="Profile">
+
+                <svg width="24" height="24" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+
+                </svg>
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- =========================
+         MAIN BOOK FORM
+    ========================== -->
+
+    <form action="#" method="POST"
+          enctype="multipart/form-data"
+          id="book-form">
+
+        <div class="page-layout">
+
+
+            <!-- LEFT SIDE: BOOK INFORMATION -->
+
+            <div class="book-information">
+
+                <h2>Book Information</h2>
+
+
+                <!-- Book Name -->
+
+                <div class="form-group">
+
+                    <label for="bookName">
+                        Book Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="bookName"
+                        name="bookName"
+                        placeholder="Enter Book Name"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- Book Title -->
+
+                <div class="form-group">
+
+                    <label for="bookTitle">
+                        Book Title
+                    </label>
+
+                    <input
+                        type="text"
+                        id="bookTitle"
+                        name="bookTitle"
+                        placeholder="Enter Title of Book"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- Book Image -->
+
+                <div class="form-group">
+
+                    <label for="bookImage">
+                        Book Image
+                    </label>
+
+                    <input
+                        type="file"
+                        id="bookImage"
+                        name="bookImage"
+                        accept=".jpg, .jpeg, .png"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- Book Status -->
+
+                <div class="form-group">
+
+                    <label>Book Status</label>
+
+                    <div class="status-options">
+
+                        <label>
+
+                            <input
+                                type="radio"
+                                name="status"
+                                value="Accepted"
+                            >
+
+                            Accepted
+
+                        </label>
+
+
+                        <label>
+
+                            <input
+                                type="radio"
+                                name="status"
+                                value="Rejected"
+                            >
+
+                            Rejected
+
+                        </label>
+
+
+                        <label>
+
+                            <input
+                                type="radio"
+                                name="status"
+                                value="In Progress"
+                                checked
+                            >
+
+                            In Progress
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Submit Button -->
+
+                <div class="button-container">
+
+                    <button type="submit" class="submit-btn">
+                        Submit
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- RIGHT SIDE: BOOK TRACKING -->
+
+            <div class="tracking-container in-progress"
+                 id="trackingContainer">
+
+                <h2>Book Tracking</h2>
+
+                <p class="tracking-subtitle">
+                    Track book progress
+                </p>
+
+
+                <!-- Horizontal Progress Tracker -->
+
+                <div class="progress-tracker">
+
+                    <div class="progress-line"></div>
+
+
+                    <!-- First Stage: Submitted -->
+
+                    <div class="progress-step">
+
+                        <div class="progress-circle submitted-circle">
+                            ✓
+                        </div>
+
+                        <p>Submitted</p>
+
+                    </div>
+
+
+                    <!-- Second Stage: Accepted / Rejected -->
+
+                    <div class="progress-step">
+
+                        <div class="progress-circle decision-circle"
+                             id="decisionCircle">
+
+                            2
+
+                        </div>
+
+                        <p id="decisionText">
+                            In Progress
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================== -->
+
+    <script>
+
+
+        /* =========================
+           1. HEADER SCROLL EFFECT
+        ========================== */
+
+        const header = document.getElementById("header");
+
+        let lastScroll = window.scrollY;
+
+        window.addEventListener("scroll", () => {
+
+            const currentScroll = window.scrollY;
+
+            if (currentScroll <= 10) {
+
+                header.classList.remove("hide");
+
+            }
+
+            else if (currentScroll > lastScroll + 5) {
+
+                header.classList.add("hide");
+
+            }
+
+            else if (currentScroll < lastScroll - 5) {
+
+                header.classList.remove("hide");
+
+            }
+
+            lastScroll = currentScroll;
+        }, { passive: true });
+
+
+        /* =========================
+           2. BOOK STATUS TRACKER
+        ========================== */
+
+        // Get all radio buttons
+        const statusButtons = document.querySelectorAll(
+            'input[name="status"]'
+        );
+
+        // Get tracking elements
+        const trackingContainer =
+            document.getElementById("trackingContainer");
+
+        const decisionCircle =
+            document.getElementById("decisionCircle");
+
+        const decisionText =
+            document.getElementById("decisionText");
+
+        // Function to update tracker
+        function updateBookStatus(status) {
+
+            // Remove previous status classes
+            trackingContainer.classList.remove(
+                "accepted",
+                "rejected",
+                "in-progress"
+            );
+
+            // ACCEPTED STATUS
+            if (status === "Accepted") {
+                trackingContainer.classList.add("accepted");
+                decisionCircle.textContent = "✓";
+                decisionText.textContent = "Accepted";
+            }
+
+            // REJECTED STATUS
+            else if (status === "Rejected") {
+                trackingContainer.classList.add("rejected");
+                decisionCircle.textContent = "✕";
+                decisionText.textContent = "Rejected";
+            }
+
+            // IN PROGRESS STATUS
+            else {
+                trackingContainer.classList.add("in-progress");
+                decisionCircle.textContent = "2";
+                decisionText.textContent = "In Progress";
+            }
+        }
+
+        /* =========================
+           3. RADIO BUTTON EVENTS
+        ========================== */
+        statusButtons.forEach(function(button) {
+            button.addEventListener("change", function() {
+                if (this.checked) {
+
+                    updateBookStatus(this.value);
+
+                }
+            });
+        });
+
+        /* =========================
+           4. INITIAL STATUS
+        ========================== */
+        const selectedStatus = document.querySelector(
+            'input[name="status"]:checked'
+        );
+        if (selectedStatus) {
+            updateBookStatus(selectedStatus.value);
+        }
+
+        /* =========================
+           5. FILE SIZE LIMIT
+        ========================== */
+        const journalImage = document.getElementById("journalImage");
+
+        journalImage.addEventListener("change", function () {
+
+            const file = this.files[0];
+
+            if (file) {
+
+                const maxSize = 5 * 1024 * 1024; // 5 MB
+
+                if (file.size > maxSize) {
+                    alert("File size must not exceed 5 MB.");
+                    this.value = "";
+                }
+
+            }
+
+        });
+    </script>
+</body>
+</html>
