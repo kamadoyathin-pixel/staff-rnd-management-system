@@ -1,5 +1,5 @@
 require("dotenv").config();
-
+const staffRoutes = require("./routes/staffRoutes");
 const express = require("express");
 const connectDB = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
@@ -14,6 +14,7 @@ app.get("/", (req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+app.use("/api/staff", staffRoutes);
 
 const PORT = process.env.PORT || 3000;
 

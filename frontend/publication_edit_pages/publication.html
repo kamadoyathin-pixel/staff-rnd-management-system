@@ -1,0 +1,213 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Publication</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            min-height: 200vh;
+            background: rgb(250, 229, 223);
+        }
+
+        
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 40px);
+            max-width: 1150px;
+
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            
+
+            padding: 12px 25px;
+
+            background: #EFFAFD;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+
+            z-index: 1000;
+
+            transition: top 0.3s ease,
+                        transform 0.3s ease,
+                        opacity 0.3s ease;
+        }
+
+        
+        
+        .logo img {
+            display: block;
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+        }
+
+        
+        
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            gap: 12px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: #222;
+
+            padding: 11px 24px;
+            border-radius: 30px;
+
+            font-size: 15px;
+            font-weight: 600;
+
+            transition: 0.25s ease;
+        }
+
+        .nav a:hover {
+            background: rgb(235, 120, 84);
+            color: white;
+        }
+
+        
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .profile {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+        }
+
+        .profile a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            color: #222;
+            text-decoration: none;
+            transition: 0.25s ease;
+        }
+
+        .profile a:hover {
+            background: rgb(235, 120, 84);
+            color: white;
+        }
+        
+
+        @media (max-width: 600px) {
+            .header {
+                width: calc(100% - 24px);
+                top: 12px;
+                padding: 9px 14px;
+            }
+
+            .logo img {
+                width: 36px;
+                height: 36px;
+            }
+
+            .nav {
+                gap: 4px;
+            }
+
+            .nav a {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .header,
+            .nav a {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header" id="header">
+
+        
+        <div class="logo">
+            <a href="home.html">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        
+        <nav class="nav">
+            <a href="home.html" class="active">Home</a>
+            <a href="#">Reports</a>
+        </nav>
+
+        
+        <div class="profile">
+            <a href="profile.html" aria-label="Profile">
+
+                <svg width="24" height="24" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+
+                </svg>
+
+            </a>
+        </div>
+
+    </header>
+
+    <script>
+        const header = document.getElementById("header");
+
+        let lastScroll = window.scrollY;
+
+        window.addEventListener("scroll", () => {
+            const currentScroll = window.scrollY;
+
+            
+            if (currentScroll <= 10) {
+                header.classList.remove("hide");
+            }
+            
+            else if (currentScroll > lastScroll + 5) {
+                header.classList.add("hide");
+            }
+            
+            else if (currentScroll < lastScroll - 5) {
+                header.classList.remove("hide");
+            }
+
+            lastScroll = currentScroll;
+        }, { passive: true });
+    </script>
+
+</body>
+</html>
