@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+
+        /* FLOATING NAVBAR */
+
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 40px);
+            max-width: 1150px;
+
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+
+            padding: 12px 25px;
+
+            background: #ffffff;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+
+            z-index: 1000;
+
+            transition: top 0.3s ease,
+                        transform 0.3s ease,
+                        opacity 0.3s ease;
+        }
+
+        .logo img {
+            display: block;
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            gap: 12px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: #222;
+            padding: 11px 24px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.25s ease;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            background: rgb(235, 120, 84);
+            color: white;
+        }
+
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .profile {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+        }
+
+        .profile a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            color: #222;
+            text-decoration: none;
+            transition: 0.25s ease;
+        }
+
+        .profile a:hover {
+            background: rgb(235, 120, 84);
+            color: white;
+        }
+
+        /* MOBILE RESPONSIVENESS */
+
+        @media (max-width: 600px) {
+            .header {
+                width: calc(100% - 24px);
+                top: 12px;
+                padding: 9px 14px;
+            }
+
+            .logo img {
+                width: 36px;
+                height: 36px;
+            }
+
+            .nav {
+                gap: 4px;
+            }
+
+            .nav a {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .header,
+            .nav a {
+                transition: none;
+            }
+        }
+
+
+        body {
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            background: rgb(250, 229, 223);
+        }
+        
+        .dashboard-layout {
+            margin-top: 115px;
+        }
+
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: minmax(280px, 25%) minmax(0, 75%);
+            gap: 24px;
+            width: 100%;
+            align-items: stretch;
+        }
+
+        .faculty-profile {
+            background: #ffffff;
+            padding: 35px;
+            border-radius: 16px;
+            border: 1px solid #D5E5EF;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+        }
+        .research-section {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 6px 24px rgba(15,23,42,0.07);
+            min-width: 0;
+            width: 100%;
+        }
+
+        /* Heading */
+        .research-heading {
+            margin-bottom: 25px;
+        }
+
+        .research-heading h2 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .research-heading p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* Research cards grid */
+        .research-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        /* Individual cards */
+        .research-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+            transition: 0.2s ease;
+        }
+
+        .research-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.06);
+        }
+
+        .research-card h3 {
+            font-size: 17px;
+            margin-bottom: 12px;
+        }
+
+        .total-count {
+            font-size: 30px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+
+        .research-card > p {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 15px;
+        }
+
+        /* Status counts */
+        .status-counts {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            font-size: 12px;
+            color: #475569;
+            margin-bottom: 18px;
+        }
+
+        /* Buttons */
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .card-actions button {
+            padding: 8px 13px;
+            border-radius: 7px;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .add-btn {
+            background: #2563eb;
+            color: white;
+        }
+
+        .edit-btn {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        /* Responsive cards */
+        @media (max-width: 1200px) {
+            .research-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .research-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .research-section {
+                padding: 20px;
+            }
+        }
+
+
+        .section-heading {
+            font-size: 23px;
+            margin-bottom: 30px;
+        }
+
+        .profile-details {
+            gap: 30px;
+            margin: 10px;
+        }
+
+        .profile-item label{
+            font-size: 25px;
+            margin-bottom: 20px;
+        }
+
+        .profile-item p{
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1023px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .faculty-profile {
+                border-right: none;
+                border-bottom: 1px solid #dbe2ea;
+                padding: 20px 10px 30px;
+            }
+
+            .research-section {
+                padding: 25px;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 150px;
+            height: 150px;
+            margin: 15px auto;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header class="header" id="header">
+
+        <div class="logo">
+            <a href="home.html">
+                <img src="kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        <nav class="nav">
+            <a href="home.html" class="active">Home</a>
+            <a href="#">Reports</a>
+        </nav>
+
+        <div class="profile">
+            <a href="profile.html" aria-label="Profile">
+                <svg width="24" height="24" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                </svg>
+            </a>
+        </div>
+
+    </header>
+
+
+    <div class="dashboard-layout">
+
+        <section class="faculty-profile">
+
+            <div class="section-heading">
+                <h2>Faculty Profile</h2><hr>
+            </div>
+
+            <div class="profile-details">
+
+                <div class="profile-item">
+                    <label>Faculty ID:</label>
+                    <p id="facultyId"></p>
+                </div>
+
+                <div class="profile-item">
+                    <label>Faculty Name:</label>
+                    <p id="facultyName"></p>
+                </div>
+
+                <div class="profile-item">
+                    <label>Designation:</label>
+                    <p id="designation"></p>
+                </div>
+
+                <div class="profile-item">
+                    <label>Department:</label>
+                    <p id="department">hhgjhgj</p>
+                </div>
+
+                <div class="profile-item">
+                    <label>Qualification:</label>
+                    <p id="qualification"></p>
+                </div>
+
+                <div class="profile-item">
+                    <label>Experience:</label>
+                    <p id="experience"></p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section class="research-section">
+
+            <div class="research-heading">
+                <div>
+                    <h2>Research Overview</h2>
+                    <p>Manage your research publications and achievements.</p>
+                </div>
+            </div>
+
+            <div class="research-grid">
+
+                <!-- Journal -->
+                <div class="research-card" data-category="journal">
+                    <h3>Journal</h3>
+                    <div class="total-count" id="journal-total">12</div>
+                    <p>Total Records</p>
+
+                    <div class="chart-container">
+                        <canvas id="journal-chart"></canvas>
+                    </div>
+
+                    <div class="status-counts">
+                        <span>Submitted: <b id="journal-submitted">4</b></span>
+                        <span>Accepted: <b id="journal-accepted">3</b></span>
+                        <span>Published: <b id="journal-published">5</b></span>
+                    </div>
+
+                    <div class="card-actions">
+                        <button class="add-btn">+ Add</button>
+                        <button class="edit-btn">Edit</button>
+                    </div>
+                </div>
+
+                <!-- Conference -->
+                <div class="research-card" data-category="conference">
+                    <h3>Conference</h3>
+                    <div class="total-count" id="conference-total">8</div>
+                    <p>Total Records</p>
+
+                    <div class="chart-container">
+                        <canvas id="conference-chart"></canvas>
+                    </div>
+
+                    <div class="status-counts">
+                        <span>Submitted: <b id="conference-submitted">2</b></span>
+                        <span>Accepted: <b id="conference-accepted">3</b></span>
+                        <span>Published: <b id="conference-published">3</b></span>
+                    </div>
+
+                    <div class="card-actions">
+                        <button class="add-btn">+ Add</button>
+                        <button class="edit-btn">Edit</button>
+                    </div>
+                </div>
+
+                <!-- Book -->
+                <div class="research-card" data-category="book">
+                    <h3>Book</h3>
+                    <div class="total-count" id="book-total">5</div>
+                    <p>Total Records</p>
+
+                    <div class="chart-container">
+                        <canvas id="book-chart"></canvas>
+                    </div>
+
+                    <div class="status-counts">
+                        <span>Submitted: <b id="book-submitted">1</b></span>
+                        <span>Accepted: <b id="book-accepted">1</b></span>
+                        <span>Published: <b id="book-published">3</b></span>
+                    </div>
+
+                    <div class="card-actions">
+                        <button class="add-btn">+ Add</button>
+                        <button class="edit-btn">Edit</button>
+                    </div>
+                </div>
+
+                <!-- Book Chapter -->
+                <div class="research-card" data-category="book-chapter">
+                    <h3>Book Chapter</h3>
+                    <div class="total-count" id="book-chapter-total">6</div>
+                    <p>Total Records</p>
+
+                    <div class="chart-container">
+                        <canvas id="book-chapter-chart"></canvas>
+                    </div>
+
+                    <div class="status-counts">
+                        <span>Submitted: <b id="book-chapter-submitted">2</b></span>
+                        <span>Accepted: <b id="book-chapter-accepted">1</b></span>
+                        <span>Published: <b id="book-chapter-published">3</b></span>
+                    </div>
+
+                    <div class="card-actions">
+                        <button class="add-btn">+ Add</button>
+                        <button class="edit-btn">Edit</button>
+                    </div>
+                </div>
+
+                <!-- Patent -->
+                <div class="research-card" data-category="patent">
+                    <h3>Patent</h3>
+                    <div class="total-count" id="patent-total">4</div>
+                    <p>Total Records</p>
+
+                    <div class="chart-container">
+                        <canvas id="patent-chart"></canvas>
+                    </div>
+
+                    <div class="status-counts">
+                        <span>Submitted: <b id="patent-submitted">2</b></span>
+                        <span>Accepted: <b id="patent-accepted">1</b></span>
+                        <span>Published: <b id="patent-published">1</b></span>
+                    </div>
+
+                    <div class="card-actions">
+                        <button class="add-btn">+ Add</button>
+                        <button class="edit-btn">Edit</button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+    </div>
+
+    <script>
+        const header = document.getElementById("header");
+
+        let lastScroll = window.scrollY;
+
+        window.addEventListener("scroll", () => {
+            const currentScroll = window.scrollY;
+
+            if (currentScroll <= 10) {
+                header.classList.remove("hide");
+            }
+            else if (currentScroll > lastScroll + 5) {
+                header.classList.add("hide");
+            }
+            else if (currentScroll < lastScroll - 5) {
+                header.classList.remove("hide");
+            }
+
+            lastScroll = currentScroll;
+
+        }, { passive: true });
+
+
+        // Research chart data
+        const researchData = {
+            journal: {
+                submitted: 4,
+                accepted: 3,
+                published: 5
+            },
+            conference: {
+                submitted: 2,
+                accepted: 3,
+                published: 3
+            },
+            book: {
+                submitted: 1,
+                accepted: 1,
+                published: 3
+            },
+            "book-chapter": {
+                submitted: 2,
+                accepted: 1,
+                published: 3
+            },
+            patent: {
+                submitted: 2,
+                accepted: 1,
+                published: 1
+            }
+        };
+
+        // Store chart instances
+        const researchCharts = {};
+
+        // Create doughnut charts
+        function createResearchChart(category, data) {
+
+            const canvas = document.getElementById(category + "-chart");
+
+            if (!canvas) return;
+
+            researchCharts[category] = new Chart(canvas, {
+                type: "doughnut",
+
+                data: {
+                    labels: ["Submitted", "Accepted", "Published"],
+
+                    datasets: [{
+                        data: [
+                            data.submitted,
+                            data.accepted,
+                            data.published
+                        ],
+
+                        backgroundColor: [
+                            "#F59E0B",
+                            "#3B82F6",
+                            "#22C55E"
+                        ],
+
+                        borderWidth: 0,
+                        hoverOffset: 6
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    cutout: "68%",
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            enabled: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize all research charts
+        Object.entries(researchData).forEach(([category, data]) => {
+            createResearchChart(category, data);
+        });
+
+    </script>
+</body>
+</html>
