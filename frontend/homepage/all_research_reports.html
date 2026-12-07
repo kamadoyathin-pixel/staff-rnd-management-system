@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Research Reports (Admin)</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+            background: rgb(250, 229, 223);
+        }
+
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(1150px, calc(100% - 40px));
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 18px;
+            padding: 9px 22px;
+            background: rgba(255, 255, 255, 0.96);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+            transition: top 0.3s ease, opacity 0.3s ease;
+        }
+
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .logo img {
+            display: block;
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .nav a {
+            padding: 9px 19px;
+            color: #222;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            border-radius: 30px;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            color: #ffffff;
+            background: rgb(235, 120, 84);
+        }
+
+        .profile a {
+            display: flex;
+            width: 40px;
+            height: 40px;
+            align-items: center;
+            justify-content: center;
+            color: #222;
+            text-decoration: none;
+            border-radius: 50%;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .profile a:hover {
+            color: #ffffff;
+            background: rgb(235, 120, 84);
+        }
+
+        .page-shell {
+            width: min(1360px, calc(100% - 36px));
+            margin: 115px auto 48px;
+        }
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: clamp(20px, 2.5vw, 30px);
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+        }
+
+        .panel-top {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .panel-top h1 {
+            margin: 0 0 6px;
+            font-size: 26px;
+        }
+
+        .panel-top p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .export-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .btn-print {
+            background: #1e293b;
+            color: #ffffff;
+        }
+
+        .btn-print:hover {
+            background: #0f172a;
+        }
+
+        .btn-csv {
+            background: #16a34a;
+            color: #ffffff;
+        }
+
+        .btn-csv:hover {
+            background: #15803d;
+        }
+
+        .btn-reset {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-reset:hover {
+            background: #cbd5e1;
+        }
+
+        .filters-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            padding: 16px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            margin-bottom: 22px;
+            align-items: end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .filter-group label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #475569;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 13px;
+        }
+
+        .summary-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #475569;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .report-block {
+            margin-bottom: 28px;
+        }
+
+        .report-title {
+            text-align: center;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 12px 0 14px;
+            color: #0f172a;
+            text-transform: uppercase;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 14px;
+            background: #ffffff;
+        }
+
+        th, td {
+            border: 1px solid #334155;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f1f5f9;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        td.center {
+            text-align: center;
+        }
+
+        .proof-btn {
+            padding: 5px 10px;
+            border: 1px solid #2563eb;
+            border-radius: 5px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .proof-btn:hover {
+            background: #dbeafe;
+        }
+
+        .empty-state {
+            padding: 32px;
+            text-align: center;
+            color: #64748b;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+        }
+
+        .error-msg {
+            display: none;
+            margin-bottom: 16px;
+            padding: 12px 15px;
+            border-radius: 8px;
+            background: #fff1f0;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 13px;
+        }
+
+        .error-msg.show {
+            display: block;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+            }
+            .header,
+            .filters-bar,
+            .export-actions,
+            .no-print {
+                display: none !important;
+            }
+            .page-shell {
+                width: 100%;
+                margin: 0;
+            }
+            .panel {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+            }
+            .panel-top p {
+                display: none;
+            }
+            table {
+                font-size: 12px;
+            }
+            th, td {
+                border: 1px solid #000000;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header" id="header">
+        <div class="logo">
+            <a href="home.html">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        <nav class="nav">
+            <a href="home.html">Home</a>
+            <a href="reports.html">Reports</a>
+            <a href="all_research_reports.html" class="active">All Research Reports</a>
+            <a href="staff_management.html">Manage Staff</a>
+        </nav>
+
+        <div class="profile">
+            <a href="profile.html" aria-label="Profile">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                </svg>
+            </a>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="panel">
+            <div class="panel-top">
+                <div>
+                    <h1>All Research Records (Admin)</h1>
+                    <p>Filter institutional research records by category, department, academic year, status, or faculty, and print or export CSV.</p>
+                </div>
+                <div class="export-actions">
+                    <button type="button" class="btn btn-print" id="printBtn">Print / Save PDF</button>
+                    <button type="button" class="btn btn-csv" id="csvBtn">Download CSV</button>
+                </div>
+            </div>
+
+            <div class="filters-bar">
+                <div class="filter-group">
+                    <label for="filterCategory">Category</label>
+                    <select id="filterCategory">
+                        <option value="ALL">All Categories</option>
+                        <option value="Journal">Journal</option>
+                        <option value="Conference">Conference</option>
+                        <option value="Book Publication">Book Publication</option>
+                        <option value="Book Chapter">Book Chapter</option>
+                        <option value="Patent">Patent</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterDepartment">Department</label>
+                    <select id="filterDepartment">
+                        <option value="ALL">All Departments</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterAcademicYear">Academic Year</label>
+                    <select id="filterAcademicYear">
+                        <option value="ALL">All Academic Years</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterStatus">Status</label>
+                    <select id="filterStatus">
+                        <option value="ALL">All Statuses</option>
+                        <option value="Submitted">Submitted</option>
+                        <option value="Accepted">Accepted</option>
+                        <option value="Published">Published</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterSearch">Search Faculty / Title</label>
+                    <input id="filterSearch" type="text" placeholder="Name, ID, or title...">
+                </div>
+
+                <div class="filter-group">
+                    <button type="button" class="btn btn-reset" id="resetFiltersBtn">Reset Filters</button>
+                </div>
+            </div>
+
+            <div id="errorMsg" class="error-msg" role="alert"></div>
+
+            <div class="summary-bar">
+                <span id="filterSummaryLabel">Showing all staff records</span>
+                <span id="recordCountLabel">0 Records</span>
+            </div>
+
+            <div id="reportContainer">
+                <div class="empty-state">Loading all research records...</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_BASE = "http://localhost:3000/api";
+        const loginPage = "/staff-rnd-management-system/frontend/Login/R&D_Login_page.html";
+
+        const token = sessionStorage.getItem("token");
+        let user = null;
+        try {
+            user = JSON.parse(sessionStorage.getItem("user") || "null");
+        } catch {
+            user = null;
+        }
+
+        if (!token || !user || user.role !== "admin") {
+            window.location.replace(user ? "home.html" : loginPage);
+        }
+
+        const header = document.getElementById("header");
+        let lastScroll = window.scrollY;
+        window.addEventListener("scroll", () => {
+            const currentScroll = window.scrollY;
+            if (currentScroll <= 10) header.classList.remove("hide");
+            else if (currentScroll > lastScroll + 5) header.classList.add("hide");
+            else if (currentScroll < lastScroll - 5) header.classList.remove("hide");
+            lastScroll = currentScroll;
+        }, { passive: true });
+
+        const filterCategory = document.getElementById("filterCategory");
+        const filterDepartment = document.getElementById("filterDepartment");
+        const filterAcademicYear = document.getElementById("filterAcademicYear");
+        const filterStatus = document.getElementById("filterStatus");
+        const filterSearch = document.getElementById("filterSearch");
+        const reportContainer = document.getElementById("reportContainer");
+        const recordCountLabel = document.getElementById("recordCountLabel");
+        const filterSummaryLabel = document.getElementById("filterSummaryLabel");
+        const errorMsg = document.getElementById("errorMsg");
+
+        let allRecords = [];
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add("show");
+        }
+
+        function formatVolDoi(d) {
+            if (!d) return "-";
+            const parts = [];
+            if (d.volume || d.number) {
+                parts.push(`${d.volume || ""}${d.number ? `(${d.number})` : ""}`);
+            }
+            if (d.publicationYear) parts.push(String(d.publicationYear));
+            if (d.pageNumber) parts.push(`pp. ${d.pageNumber}`);
+            if (d.doi) parts.push(`DOI: ${d.doi}`);
+            if (d.issn) parts.push(`ISSN: ${d.issn}`);
+            if (d.isbn) parts.push(`ISBN: ${d.isbn}`);
+            return parts.length ? parts.join(", ") : "-";
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return "-";
+            const dt = new Date(dateStr);
+            if (Number.isNaN(dt.getTime())) return "-";
+            return dt.toLocaleDateString("en-GB");
+        }
+
+        async function viewProof(recordId) {
+            try {
+                const res = await fetch(`${API_BASE}/staff/research/${encodeURIComponent(recordId)}/proof`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.message || "Unable to load proof file.");
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                window.open(url, "_blank", "noopener");
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        function getFilteredRecords() {
+            const cat = filterCategory.value;
+            const dept = filterDepartment.value;
+            const yr = filterAcademicYear.value;
+            const st = filterStatus.value;
+            const q = filterSearch.value.trim().toLowerCase();
+
+            return allRecords.filter(r => {
+                if (cat !== "ALL" && r.category !== cat) return false;
+                if (dept !== "ALL" && (r.staff?.department || "") !== dept) return false;
+                if (yr !== "ALL" && r.academicYear !== yr) return false;
+                if (st !== "ALL" && r.status !== st) return false;
+                if (q) {
+                    const hay = `${r.title || ""} ${r.staff?.fullName || ""} ${r.staff?.user?.facultyId || ""}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function makeCell(text, isCenter = false) {
+            const td = document.createElement("td");
+            if (isCenter) td.className = "center";
+            td.textContent = text !== undefined && text !== null && String(text).trim() !== "" ? String(text) : "-";
+            return td;
+        }
+
+        function makeProofCell(record) {
+            const td = document.createElement("td");
+            td.className = "center no-print";
+            if (record.proof) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "proof-btn";
+                btn.textContent = "View Proof";
+                btn.addEventListener("click", () => viewProof(record._id));
+                td.appendChild(btn);
+            } else {
+                td.textContent = "-";
+            }
+            return td;
+        }
+
+        function renderCategoryTable(titleText, headers, rowsBuilder) {
+            const block = document.createElement("div");
+            block.className = "report-block";
+
+            const heading = document.createElement("div");
+            heading.className = "report-title";
+            heading.textContent = titleText;
+
+            const wrap = document.createElement("div");
+            wrap.className = "table-wrap";
+
+            const table = document.createElement("table");
+            const thead = document.createElement("thead");
+            const headRow = document.createElement("tr");
+            headers.forEach(h => {
+                const th = document.createElement("th");
+                th.textContent = h.label;
+                if (h.noPrint) th.className = "no-print";
+                headRow.appendChild(th);
+            });
+            thead.appendChild(headRow);
+
+            const tbody = document.createElement("tbody");
+            rowsBuilder(tbody);
+
+            table.append(thead, tbody);
+            wrap.appendChild(table);
+            block.append(heading, wrap);
+            return block;
+        }
+
+        function renderReports() {
+            const filtered = getFilteredRecords();
+            recordCountLabel.textContent = `${filtered.length} ${filtered.length === 1 ? "Record" : "Records"}`;
+            const deptLabel = filterDepartment.value === "ALL" ? "All Departments" : filterDepartment.value;
+            const yrLabel = filterAcademicYear.value === "ALL" ? "ALL ACADEMIC YEARS" : `ACADEMIC YEAR ${filterAcademicYear.value}`;
+            filterSummaryLabel.textContent = `Department: ${deptLabel} | Year: ${filterAcademicYear.value === "ALL" ? "All" : filterAcademicYear.value}`;
+
+            reportContainer.replaceChildren();
+
+            if (filtered.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "empty-state";
+                empty.textContent = "No research records match the selected filters.";
+                reportContainer.appendChild(empty);
+                return;
+            }
+
+            // 1. Journals
+            const journals = filtered.filter(r => r.category === "Journal");
+            if (journals.length) {
+                reportContainer.appendChild(renderCategoryTable(
+                    `Journal Publications - ${yrLabel}`,
+                    [
+                        { label: "S.No" },
+                        { label: "Name of the Faculty" },
+                        { label: "Designation" },
+                        { label: "Title of the paper" },
+                        { label: "Name of the Journal" },
+                        { label: "Vol/ Number/ DOI/ Year of Issue/ Page number" },
+                        { label: "International (Scopus / WoS / SCI / Refereed)" },
+                        { label: "SDG Goal" },
+                        { label: "Status" },
+                        { label: "Proof", noPrint: true }
+                    ],
+                    tbody => {
+                        journals.forEach((r, idx) => {
+                            const d = r.details?.journal || {};
+                            const tr = document.createElement("tr");
+                            tr.append(
+                                makeCell(idx + 1, true),
+                                makeCell(r.staff?.fullName),
+                                makeCell(r.staff?.designation),
+                                makeCell(r.title),
+                                makeCell(d.journalName),
+                                makeCell(formatVolDoi(d)),
+                                makeCell((d.indexing || []).join(", ")),
+                                makeCell((d.sdgGoals || []).length ? `SDG ${d.sdgGoals.join(",")}` : "-"),
+                                makeCell(r.status, true),
+                                makeProofCell(r)
+                            );
+                            tbody.appendChild(tr);
+                        });
+                    }
+                ));
+            }
+
+            // 2. Conferences
+            const conferences = filtered.filter(r => r.category === "Conference");
+            if (conferences.length) {
+                reportContainer.appendChild(renderCategoryTable(
+                    `Paper Publication in Conference for ${yrLabel}`,
+                    [
+                        { label: "S.No" },
+                        { label: "Name of the Faculty" },
+                        { label: "Designation" },
+                        { label: "Title of the paper" },
+                        { label: "Name of the Conference" },
+                        { label: "Vol/ Number/ DOI/ Year of Issue/ Page number" },
+                        { label: "International (Scopus / WoS / SCI / Refereed)" },
+                        { label: "Status" },
+                        { label: "Proof", noPrint: true }
+                    ],
+                    tbody => {
+                        conferences.forEach((r, idx) => {
+                            const d = r.details?.conference || {};
+                            const tr = document.createElement("tr");
+                            tr.append(
+                                makeCell(idx + 1, true),
+                                makeCell(r.staff?.fullName),
+                                makeCell(r.staff?.designation),
+                                makeCell(r.title),
+                                makeCell(d.conferenceName),
+                                makeCell(formatVolDoi(d)),
+                                makeCell((d.indexing || []).join(", ")),
+                                makeCell(r.status, true),
+                                makeProofCell(r)
+                            );
+                            tbody.appendChild(tr);
+                        });
+                    }
+                ));
+            }
+
+            // 3. Books & Book Chapters
+            const books = filtered.filter(r => r.category === "Book Publication" || r.category === "Book Chapter");
+            if (books.length) {
+                reportContainer.appendChild(renderCategoryTable(
+                    `Book / Book Chapter for ${yrLabel}`,
+                    [
+                        { label: "S.No." },
+                        { label: "Book / Book Chapter" },
+                        { label: "Name of the Faculty" },
+                        { label: "Title of the Book" },
+                        { label: "Title of the Chapter" },
+                        { label: "ISBN / ISSN Number" },
+                        { label: "Name of the Publisher" },
+                        { label: "Status" },
+                        { label: "Proof", noPrint: true }
+                    ],
+                    tbody => {
+                        books.forEach((r, idx) => {
+                            const isChapter = r.category === "Book Chapter";
+                            const d = isChapter ? (r.details?.bookChapter || {}) : (r.details?.book || {});
+                            const tr = document.createElement("tr");
+                            tr.append(
+                                makeCell(idx + 1, true),
+                                makeCell(isChapter ? "Book Chapter" : "Book"),
+                                makeCell(r.staff?.fullName),
+                                makeCell(isChapter ? d.bookTitle : r.title),
+                                makeCell(isChapter ? r.title : "-"),
+                                makeCell(d.isbnIssn),
+                                makeCell(d.publisher),
+                                makeCell(r.status, true),
+                                makeProofCell(r)
+                            );
+                            tbody.appendChild(tr);
+                        });
+                    }
+                ));
+            }
+
+            // 4. Patents
+            const patents = filtered.filter(r => r.category === "Patent");
+            if (patents.length) {
+                reportContainer.appendChild(renderCategoryTable(
+                    `Patent Published / Granted for ${yrLabel}`,
+                    [
+                        { label: "S.No." },
+                        { label: "Name of the Faculty" },
+                        { label: "Title" },
+                        { label: "List of Inventors" },
+                        { label: "Application Number" },
+                        { label: "Application Filing Date" },
+                        { label: "Patent Status" },
+                        { label: "Record Status" },
+                        { label: "Proof", noPrint: true }
+                    ],
+                    tbody => {
+                        patents.forEach((r, idx) => {
+                            const d = r.details?.patent || {};
+                            const inventors = (d.inventors || []).map((name, i) => `${i + 1}. ${name}`).join("\n");
+                            const tr = document.createElement("tr");
+                            const invTd = makeCell(inventors);
+                            invTd.style.whiteSpace = "pre-line";
+                            tr.append(
+                                makeCell(idx + 1, true),
+                                makeCell(r.staff?.fullName),
+                                makeCell(r.title),
+                                invTd,
+                                makeCell(d.applicationNumber),
+                                makeCell(formatDate(d.filingDate), true),
+                                makeCell(d.patentStatus),
+                                makeCell(r.status, true),
+                                makeProofCell(r)
+                            );
+                            tbody.appendChild(tr);
+                        });
+                    }
+                ));
+            }
+        }
+
+        function escapeCsv(val) {
+            const str = String(val ?? "");
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        function downloadCsv() {
+            const filtered = getFilteredRecords();
+            if (!filtered.length) {
+                alert("No records to download for the selected filters.");
+                return;
+            }
+
+            const headers = [
+                "S.No", "Faculty ID", "Faculty Name", "Designation", "Department",
+                "Category", "Academic Year", "Status", "Title",
+                "Venue / Book / Publisher", "Volume / Issue / ISBN / App No",
+                "DOI / Filing Date", "Year / Patent Status", "Indexing", "SDG Goals"
+            ];
+
+            const rows = filtered.map((r, idx) => {
+                const d = r.details || {};
+                let venue = "", ref = "", doiOrDate = "", yearOrPat = "", indexing = "", sdg = "";
+
+                if (r.category === "Journal") {
+                    const j = d.journal || {};
+                    venue = j.journalName || "";
+                    ref = `${j.volume || ""}${j.number ? `(${j.number})` : ""} ${j.issn ? `ISSN:${j.issn}` : ""}`.trim();
+                    doiOrDate = j.doi || "";
+                    yearOrPat = j.publicationYear || "";
+                    indexing = (j.indexing || []).join("; ");
+                    sdg = (j.sdgGoals || []).map(g => `SDG ${g}`).join("; ");
+                } else if (r.category === "Conference") {
+                    const c = d.conference || {};
+                    venue = c.conferenceName || "";
+                    ref = `${c.volume || ""}${c.number ? `(${c.number})` : ""} ${c.isbn ? `ISBN:${c.isbn}` : ""}`.trim();
+                    doiOrDate = c.doi || "";
+                    yearOrPat = c.publicationYear || "";
+                    indexing = (c.indexing || []).join("; ");
+                } else if (r.category === "Book Publication") {
+                    const b = d.book || {};
+                    venue = b.publisher || "";
+                    ref = b.isbnIssn || "";
+                    yearOrPat = b.publicationYear || "";
+                } else if (r.category === "Book Chapter") {
+                    const bc = d.bookChapter || {};
+                    venue = `${bc.bookTitle || ""} (${bc.publisher || ""})`.trim();
+                    ref = bc.isbnIssn || "";
+                    yearOrPat = bc.publicationYear || "";
+                } else if (r.category === "Patent") {
+                    const p = d.patent || {};
+                    venue = (p.inventors || []).join("; ");
+                    ref = p.applicationNumber || "";
+                    doiOrDate = formatDate(p.filingDate);
+                    yearOrPat = p.patentStatus || "";
+                }
+
+                return [
+                    idx + 1,
+                    r.staff?.user?.facultyId || "",
+                    r.staff?.fullName || "",
+                    r.staff?.designation || "",
+                    r.staff?.department || "",
+                    r.category,
+                    r.academicYear,
+                    r.status,
+                    r.title,
+                    venue,
+                    ref,
+                    doiOrDate,
+                    yearOrPat,
+                    indexing,
+                    sdg
+                ].map(escapeCsv).join(",");
+            });
+
+            const csvContent = [headers.map(escapeCsv).join(","), ...rows].join("\r\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `all_research_report_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function init() {
+            try {
+                const res = await fetch(`${API_BASE}/staff/research/all`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (res.status === 401 || res.status === 403) {
+                    window.location.replace("home.html");
+                    return;
+                }
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || "Unable to load research records.");
+
+                allRecords = data.records || [];
+
+                const depts = [...new Set(allRecords.map(r => r.staff?.department).filter(Boolean))].sort();
+                depts.forEach(dept => {
+                    const opt = document.createElement("option");
+                    opt.value = dept;
+                    opt.textContent = dept;
+                    filterDepartment.appendChild(opt);
+                });
+
+                const years = [...new Set(allRecords.map(r => r.academicYear).filter(Boolean))].sort().reverse();
+                years.forEach(yr => {
+                    const opt = document.createElement("option");
+                    opt.value = yr;
+                    opt.textContent = yr;
+                    filterAcademicYear.appendChild(opt);
+                });
+
+                renderReports();
+            } catch (err) {
+                showError(err.message);
+                reportContainer.replaceChildren();
+            }
+        }
+
+        [filterCategory, filterDepartment, filterAcademicYear, filterStatus].forEach(el =>
+            el.addEventListener("change", renderReports)
+        );
+        filterSearch.addEventListener("input", renderReports);
+        document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+            filterCategory.value = "ALL";
+            filterDepartment.value = "ALL";
+            filterAcademicYear.value = "ALL";
+            filterStatus.value = "ALL";
+            filterSearch.value = "";
+            renderReports();
+        });
+        document.getElementById("printBtn").addEventListener("click", () => window.print());
+        document.getElementById("csvBtn").addEventListener("click", downloadCsv);
+
+        init();
+    </script>
+</body>
+</html>

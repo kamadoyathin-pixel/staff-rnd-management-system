@@ -3,70 +3,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>R&D Home Page</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
 
-        /* FLOATING NAVBAR */
+        /* Predictable sizing prevents grid and padding overflow. */
 
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            color: #1e293b;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            background: rgb(250, 229, 223);
+        }
+
+        /* FLOATING NAVBAR */
         .header {
             position: fixed;
             top: 18px;
             left: 50%;
-            transform: translateX(-50%);
-            width: calc(100% - 40px);
-            max-width: 1150px;
-
+            z-index: 1000;
             display: grid;
-            grid-template-columns: 1fr auto 1fr;
+            grid-template-columns: auto minmax(0, 1fr) auto;
             align-items: center;
-
-            padding: 12px 25px;
-
-            background: #ffffff;
-            backdrop-filter: blur(15px);
+            gap: 18px;
+            width: min(1150px, calc(100% - 40px));
+            padding: 9px 22px;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.96);
             -webkit-backdrop-filter: blur(15px);
-
+            backdrop-filter: blur(15px);
             border: 1px solid rgba(0, 0, 0, 0.1);
             border-radius: 50px;
-
             box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
-
-            z-index: 1000;
-
-            transition: top 0.3s ease,
-                        transform 0.3s ease,
-                        opacity 0.3s ease;
+            transition: top 0.3s ease, opacity 0.3s ease;
         }
 
         .logo img {
             display: block;
-            width: 45px;
-            height: 45px;
+            width: 42px;
+            height: 42px;
             object-fit: contain;
         }
 
         .nav {
             display: flex;
+            min-width: 0;
             align-items: center;
             justify-self: center;
-            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
         }
 
         .nav a {
-            text-decoration: none;
+            padding: 9px 19px;
             color: #222;
-            padding: 11px 24px;
-            border-radius: 30px;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
-            transition: 0.25s ease;
+            text-decoration: none;
+            white-space: nowrap;
+            border-radius: 30px;
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
         .nav a:hover,
         .nav a.active {
+            color: #ffffff;
             background: rgb(235, 120, 84);
-            color: white;
         }
 
         .header.hide {
@@ -75,244 +92,356 @@
         }
 
         .profile {
-            justify-self: end;
             display: flex;
             align-items: center;
+            justify-self: end;
         }
 
         .profile a {
             display: flex;
+            width: 40px;
+            height: 40px;
             align-items: center;
             justify-content: center;
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
             color: #222;
             text-decoration: none;
-            transition: 0.25s ease;
+            border-radius: 50%;
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
         .profile a:hover {
+            color: #ffffff;
             background: rgb(235, 120, 84);
-            color: white;
         }
 
-        /* MOBILE RESPONSIVENESS */
-
-        @media (max-width: 600px) {
-            .header {
-                width: calc(100% - 24px);
-                top: 12px;
-                padding: 9px 14px;
-            }
-
-            .logo img {
-                width: 36px;
-                height: 36px;
-            }
-
-            .nav {
-                gap: 4px;
-            }
-
-            .nav a {
-                padding: 10px 15px;
-                font-size: 13px;
-            }
+        .header a:focus-visible,
+        .card-actions button:focus-visible {
+            outline: 3px solid rgba(37, 99, 235, 0.35);
+            outline-offset: 3px;
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            .header,
-            .nav a {
-                transition: none;
-            }
-        }
-
-
-        body {
-            font-family: Arial, sans-serif;
-            min-height: 100vh;
-            background: rgb(250, 229, 223);
-        }
-        
-        .dashboard-layout {
-            margin-top: 115px;
+        /* MAIN PAGE LAYOUT */
+        .page-shell {
+            width: min(1440px, calc(100% - 48px));
+            margin: 112px auto 40px;
         }
 
         .dashboard-layout {
             display: grid;
-            grid-template-columns: minmax(280px, 25%) minmax(0, 75%);
+            grid-template-columns: minmax(250px, 0.78fr) minmax(0, 2fr);
+            align-items: start;
             gap: 24px;
             width: 100%;
-            align-items: stretch;
+        }
+
+        .faculty-profile,
+        .research-section {
+            min-width: 0;
+            background: #ffffff;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
         }
 
         .faculty-profile {
-            background: #ffffff;
-            padding: 35px;
+            padding: clamp(20px, 2.4vw, 32px);
+            border: 1px solid #d5e5ef;
             border-radius: 16px;
-            border: 1px solid #D5E5EF;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
-        }
-        .research-section {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 6px 24px rgba(15,23,42,0.07);
-            min-width: 0;
-            width: 100%;
         }
 
-        /* Heading */
+        .section-heading {
+            margin-bottom: 18px;
+        }
+
+        .faculty-photo-wrap {
+            width: 112px;
+            height: 112px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #f2c3b3;
+            background: #fff7f3;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .faculty-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .faculty-photo[hidden],
+        .faculty-photo-placeholder[hidden] {
+            display: none;
+        }
+
+        .faculty-photo-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: #c27860;
+        }
+
+        .section-heading h2 {
+            margin: 0 0 12px;
+            font-size: 22px;
+            line-height: 1.3;
+        }
+
+        .profile-details {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 17px;
+            margin: 0;
+        }
+
+        .profile-item {
+            min-width: 0;
+        }
+
+        .profile-item label {
+            display: block;
+            margin-bottom: 3px;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .profile-item p {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        /* RESEARCH OVERVIEW */
+        .research-section {
+            width: 100%;
+            padding: clamp(20px, 2.4vw, 32px);
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+        }
+
         .research-heading {
-            margin-bottom: 25px;
+            margin-bottom: 24px;
         }
 
         .research-heading h2 {
+            margin: 0 0 6px;
             font-size: 24px;
-            margin-bottom: 8px;
+            line-height: 1.3;
         }
 
         .research-heading p {
+            margin: 0;
             color: #64748b;
             font-size: 14px;
         }
 
-        /* Research cards grid */
         .research-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            align-items: stretch;
+            gap: 16px;
         }
 
-        /* Individual cards */
         .research-card {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            padding: 16px;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 14px;
-            padding: 20px;
-            transition: 0.2s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
         .research-card:hover {
             transform: translateY(-3px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.06);
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
         }
 
         .research-card h3 {
-            font-size: 17px;
-            margin-bottom: 12px;
+            margin: 0 0 4px;
+            font-size: 16px;
+            line-height: 1.3;
         }
 
         .total-count {
-            font-size: 30px;
-            font-weight: 700;
             color: #2563eb;
+            font-size: 26px;
+            font-weight: 700;
+            line-height: 1.15;
         }
 
         .research-card > p {
-            font-size: 12px;
+            margin: 2px 0 8px;
             color: #64748b;
-            margin-bottom: 15px;
-        }
-
-        /* Status counts */
-        .status-counts {
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-            font-size: 12px;
-            color: #475569;
-            margin-bottom: 18px;
-        }
-
-        /* Buttons */
-        .card-actions {
-            display: flex;
-            gap: 10px;
-        }
-
-        .card-actions button {
-            padding: 8px 13px;
-            border-radius: 7px;
-            border: none;
-            cursor: pointer;
-            font-size: 12px;
-        }
-
-        .add-btn {
-            background: #2563eb;
-            color: white;
-        }
-
-        .edit-btn {
-            background: #e2e8f0;
-            color: #1e293b;
-        }
-
-        /* Responsive cards */
-        @media (max-width: 1200px) {
-            .research-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 600px) {
-            .research-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .research-section {
-                padding: 20px;
-            }
-        }
-
-
-        .section-heading {
-            font-size: 23px;
-            margin-bottom: 30px;
-        }
-
-        .profile-details {
-            gap: 30px;
-            margin: 10px;
-        }
-
-        .profile-item label{
-            font-size: 25px;
-            margin-bottom: 20px;
-        }
-
-        .profile-item p{
-            font-size: 20px;
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 1023px) {
-            .dashboard-layout {
-                grid-template-columns: 1fr;
-            }
-
-            .faculty-profile {
-                border-right: none;
-                border-bottom: 1px solid #dbe2ea;
-                padding: 20px 10px 30px;
-            }
-
-            .research-section {
-                padding: 25px;
-            }
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
         }
 
         .chart-container {
             position: relative;
-            width: 100%;
-            max-width: 150px;
-            height: 150px;
-            margin: 15px auto;
+            width: min(100%, 170px);
+            height: 95px;
+            margin: 4px auto 12px;
         }
 
+        .chart-container canvas {
+            max-width: 100%;
+        }
+
+        .status-counts {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            margin-bottom: 14px;
+            color: #475569;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .status-counts span {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 6px 4px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .status-counts span:nth-child(1) { border-top: 3px solid #F59E0B; }
+        .status-counts span:nth-child(2) { border-top: 3px solid #3B82F6; }
+        .status-counts span:nth-child(3) { border-top: 3px solid #22C55E; }
+
+        .status-counts b {
+            font-size: 13px;
+            color: #0f172a;
+        }
+
+        .card-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 4px;
+        }
+
+        .card-actions a {
+            flex: 1 1 0;
+        }
+
+        .card-actions button {
+            width: 100%;
+            min-height: 34px;
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            border: 0;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .add-btn {
+            color: #ffffff;
+            background: #2563eb;
+        }
+
+        .edit-btn {
+            color: #1e293b;
+            background: #e2e8f0;
+        }
+
+        /* TABLET: stack the two main sections and use profile columns. */
+        @media (max-width: 1023px) {
+            .dashboard-layout {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 20px;
+            }
+
+            .profile-details {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                column-gap: 24px;
+            }
+        }
+
+        /* PHONE */
+        @media (max-width: 600px) {
+            .header {
+                top: 10px;
+                gap: 8px;
+                width: calc(100% - 20px);
+                padding: 7px 10px;
+            }
+
+            .logo img {
+                width: 34px;
+                height: 34px;
+            }
+
+            .nav {
+                gap: 2px;
+            }
+
+            .nav a {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+
+            .profile a {
+                width: 34px;
+                height: 34px;
+            }
+
+            .profile svg {
+                width: 21px;
+                height: 21px;
+            }
+
+            .page-shell {
+                width: calc(100% - 24px);
+                margin-top: 88px;
+            }
+
+            .faculty-profile,
+            .research-section {
+                padding: 20px;
+            }
+
+            .profile-details,
+            .research-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .research-card {
+                padding: 18px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            .header,
+            .nav a,
+            .profile a,
+            .research-card {
+                transition: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -320,14 +449,31 @@
     <header class="header" id="header">
 
         <div class="logo">
-            <a href="home.html">
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">
                 <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
             </a>
         </div>
 
         <nav class="nav">
-            <a href="home.html" class="active">Home</a>
-            <a href="#">Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html"
+            class="active">
+                Home
+            </a>
+
+            <a href="reports.html">
+                Reports
+            </a>
+                    <a href="all_research_reports.html"
+            id="allReportsLink"
+            hidden>
+                All Research Reports
+            </a>
+
+            <a href="staff_management.html"
+            id="manageStaffLink"
+            hidden>
+                Manage Staff
+            </a>
         </nav>
 
         <div class="profile">
@@ -345,12 +491,24 @@
     </header>
 
 
-    <div class="dashboard-layout">
+    <main class="page-shell">
+        <div class="dashboard-layout">
 
         <section class="faculty-profile">
 
             <div class="section-heading">
                 <h2>Faculty Profile</h2><hr>
+            </div>
+
+            <div class="faculty-photo-wrap">
+                <img id="facultyPhoto" class="faculty-photo" alt="Faculty profile photo" hidden>
+                <div id="facultyPhotoPlaceholder" class="faculty-photo-placeholder" aria-hidden="true">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="4"/>
+                        <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                    </svg>
+                </div>
             </div>
 
             <div class="profile-details">
@@ -372,7 +530,7 @@
 
                 <div class="profile-item">
                     <label>Department:</label>
-                    <p id="department">hhgjhgj</p>
+                    <p id="department"></p>
                 </div>
 
                 <div class="profile-item">
@@ -404,7 +562,7 @@
                 <!-- Journal -->
                 <div class="research-card" data-category="journal">
                     <h3>Journal</h3>
-                    <div class="total-count" id="journal-total">12</div>
+                    <div class="total-count" id="journal-total">0</div>
                     <p>Total Records</p>
 
                     <div class="chart-container">
@@ -412,21 +570,25 @@
                     </div>
 
                     <div class="status-counts">
-                        <span>Submitted: <b id="journal-submitted">4</b></span>
-                        <span>Accepted: <b id="journal-accepted">3</b></span>
-                        <span>Published: <b id="journal-published">5</b></span>
+                        <span>Submitted: <b id="journal-submitted">0</b></span>
+                        <span>Accepted: <b id="journal-accepted">0</b></span>
+                        <span>Published: <b id="journal-published">0</b></span>
                     </div>
 
                     <div class="card-actions">
-                        <button class="add-btn">+ Add</button>
-                        <button class="edit-btn">Edit</button>
+                        <a href="/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_journal.html">
+                            <button class="add-btn">+ Add</button>
+                        </a>
+                        <a href="/staff-rnd-management-system/frontend/homepage/overall_edit_page.html?category=Journal">
+                            <button class="edit-btn">Edit</button>
+                        </a>
                     </div>
                 </div>
 
                 <!-- Conference -->
                 <div class="research-card" data-category="conference">
                     <h3>Conference</h3>
-                    <div class="total-count" id="conference-total">8</div>
+                    <div class="total-count" id="conference-total">0</div>
                     <p>Total Records</p>
 
                     <div class="chart-container">
@@ -434,21 +596,26 @@
                     </div>
 
                     <div class="status-counts">
-                        <span>Submitted: <b id="conference-submitted">2</b></span>
-                        <span>Accepted: <b id="conference-accepted">3</b></span>
-                        <span>Published: <b id="conference-published">3</b></span>
+                        <span>Submitted: <b id="conference-submitted">0</b></span>
+                        <span>Accepted: <b id="conference-accepted">0</b></span>
+                        <span>Published: <b id="conference-published">0</b></span>
                     </div>
 
                     <div class="card-actions">
-                        <button class="add-btn">+ Add</button>
-                        <button class="edit-btn">Edit</button>
+                        <a href="/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_conference.html">
+                            <button class="add-btn" >+ Add</button>
+                        </a>
+                        <a href="/staff-rnd-management-system/frontend/homepage/overall_edit_page.html?category=Conference">
+                            <button class="edit-btn">Edit</button>
+                        </a>
                     </div>
                 </div>
+                
 
                 <!-- Book -->
                 <div class="research-card" data-category="book">
                     <h3>Book</h3>
-                    <div class="total-count" id="book-total">5</div>
+                    <div class="total-count" id="book-total">0</div>
                     <p>Total Records</p>
 
                     <div class="chart-container">
@@ -456,21 +623,25 @@
                     </div>
 
                     <div class="status-counts">
-                        <span>Submitted: <b id="book-submitted">1</b></span>
-                        <span>Accepted: <b id="book-accepted">1</b></span>
-                        <span>Published: <b id="book-published">3</b></span>
+                        <span>Submitted: <b id="book-submitted">0</b></span>
+                        <span>Accepted: <b id="book-accepted">0</b></span>
+                        <span>Published: <b id="book-published">0</b></span>
                     </div>
 
                     <div class="card-actions">
-                        <button class="add-btn">+ Add</button>
-                        <button class="edit-btn">Edit</button>
+                        <a href="/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_Book.html">
+                            <button class="add-btn">+ Add</button>
+                        </a>
+                        <a href="/staff-rnd-management-system/frontend/homepage/overall_edit_page.html?category=Book%20Publication">
+                            <button class="edit-btn">Edit</button>
+                        </a>
                     </div>
                 </div>
 
                 <!-- Book Chapter -->
                 <div class="research-card" data-category="book-chapter">
                     <h3>Book Chapter</h3>
-                    <div class="total-count" id="book-chapter-total">6</div>
+                    <div class="total-count" id="book-chapter-total">0</div>
                     <p>Total Records</p>
 
                     <div class="chart-container">
@@ -478,21 +649,25 @@
                     </div>
 
                     <div class="status-counts">
-                        <span>Submitted: <b id="book-chapter-submitted">2</b></span>
-                        <span>Accepted: <b id="book-chapter-accepted">1</b></span>
-                        <span>Published: <b id="book-chapter-published">3</b></span>
+                        <span>Submitted: <b id="book-chapter-submitted">0</b></span>
+                        <span>Accepted: <b id="book-chapter-accepted">0</b></span>
+                        <span>Published: <b id="book-chapter-published">0</b></span>
                     </div>
 
                     <div class="card-actions">
-                        <button class="add-btn">+ Add</button>
-                        <button class="edit-btn">Edit</button>
+                        <a href="/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_Book_chapter.html">
+                            <button class="add-btn">+ Add</button>
+                        </a>
+                        <a href="/staff-rnd-management-system/frontend/homepage/overall_edit_page.html?category=Book%20Chapter">
+                            <button class="edit-btn">Edit</button>
+                        </a>
                     </div>
                 </div>
 
                 <!-- Patent -->
                 <div class="research-card" data-category="patent">
                     <h3>Patent</h3>
-                    <div class="total-count" id="patent-total">4</div>
+                    <div class="total-count" id="patent-total">0</div>
                     <p>Total Records</p>
 
                     <div class="chart-container">
@@ -500,14 +675,18 @@
                     </div>
 
                     <div class="status-counts">
-                        <span>Submitted: <b id="patent-submitted">2</b></span>
-                        <span>Accepted: <b id="patent-accepted">1</b></span>
-                        <span>Published: <b id="patent-published">1</b></span>
+                        <span>Submitted: <b id="patent-submitted">0</b></span>
+                        <span>Accepted: <b id="patent-accepted">0</b></span>
+                        <span>Published: <b id="patent-published">0</b></span>
                     </div>
 
                     <div class="card-actions">
-                        <button class="add-btn">+ Add</button>
-                        <button class="edit-btn">Edit</button>
+                        <a href="/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_Patent.html">
+                            <button class="add-btn">+ Add</button>
+                        </a>
+                        <a href="/staff-rnd-management-system/frontend/homepage/overall_edit_page.html?category=Patent">
+                            <button class="edit-btn">Edit</button>
+                        </a>
                     </div>
                 </div>
 
@@ -515,9 +694,57 @@
         </section>
 
 
-    </div>
+        </div>
+    </main>
 
     <script>
+
+        // ======================================
+        // 1. AUTHENTICATION AND ROLE MANAGEMENT
+        // ======================================
+
+        const API_BASE = "http://localhost:3000/api";
+
+        const token = sessionStorage.getItem("token");
+
+        let user = null;
+
+        try {
+            user = JSON.parse(sessionStorage.getItem("user") || "null");
+        } catch {
+            user = null;
+        }
+
+        const loginPage =
+            "/staff-rnd-management-system/frontend/Login/R&D_Login_page.html";
+
+        if (!token || !user || !["admin", "staff"].includes(user.role)) {
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
+            window.location.replace(loginPage);
+        }
+
+        // ======================================
+        // 2. ROLE-BASED NAVIGATION
+        // ======================================
+
+        if (user) {
+            const allReportsLink = document.getElementById("allReportsLink");
+            const manageStaffLink = document.getElementById("manageStaffLink");
+
+            if (user.role === "admin") {
+                if (allReportsLink) allReportsLink.hidden = false;
+                if (manageStaffLink) manageStaffLink.hidden = false;
+            } else {
+                if (allReportsLink) allReportsLink.hidden = true;
+                if (manageStaffLink) manageStaffLink.hidden = true;
+            }
+        }
+
+        // ======================================
+        // 3. HEADER SCROLL BEHAVIOUR
+        // ======================================
+
         const header = document.getElementById("header");
 
         let lastScroll = window.scrollY;
@@ -527,105 +754,334 @@
 
             if (currentScroll <= 10) {
                 header.classList.remove("hide");
-            }
-            else if (currentScroll > lastScroll + 5) {
+            } else if (currentScroll > lastScroll + 5) {
                 header.classList.add("hide");
-            }
-            else if (currentScroll < lastScroll - 5) {
+            } else if (currentScroll < lastScroll - 5) {
                 header.classList.remove("hide");
             }
 
             lastScroll = currentScroll;
-
         }, { passive: true });
 
+        // ======================================
+        // 4. DASHBOARD MESSAGE
+        // ======================================
 
-        // Research chart data
-        const researchData = {
-            journal: {
-                submitted: 4,
-                accepted: 3,
-                published: 5
-            },
-            conference: {
-                submitted: 2,
-                accepted: 3,
-                published: 3
-            },
-            book: {
-                submitted: 1,
-                accepted: 1,
-                published: 3
-            },
-            "book-chapter": {
-                submitted: 2,
-                accepted: 1,
-                published: 3
-            },
-            patent: {
-                submitted: 2,
-                accepted: 1,
-                published: 1
+        function showDashboardMessage(message) {
+            let messageElement = document.getElementById("dashboardMessage");
+
+            if (!messageElement) {
+                messageElement = document.createElement("p");
+                messageElement.id = "dashboardMessage";
+                messageElement.setAttribute("role", "alert");
+
+                document.querySelector(".dashboard-layout")
+                    .prepend(messageElement);
             }
+
+            messageElement.textContent = message;
+        }
+
+        // ======================================
+        // 5. API REQUEST FUNCTION
+        // ======================================
+
+        async function apiGet(endpoint) {
+
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+
+            let data;
+
+            try {
+                data = await response.json();
+            } catch {
+                throw new Error("Invalid response received from server.");
+            }
+
+            if (response.status === 401 || response.status === 403) {
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
+
+                window.location.replace(loginPage);
+
+                throw new Error("Your session is invalid or your account is inactive.");
+            }
+
+            if (!response.ok) {
+                throw new Error(data.message || "Unable to retrieve dashboard data.");
+            }
+
+            return data;
+        }
+
+        // ======================================
+        // 6. LOAD FACULTY PROFILE
+        // ======================================
+
+        async function loadProfile() {
+
+            const data = await apiGet("/staff/profile");
+
+            const profile = data.profile;
+
+            document.getElementById("facultyId").textContent =
+                profile.facultyId || "-";
+
+            document.getElementById("facultyName").textContent =
+                profile.fullName || "-";
+
+            document.getElementById("designation").textContent =
+                profile.designation || "-";
+
+            document.getElementById("department").textContent =
+                profile.department || "-";
+
+            document.getElementById("qualification").textContent =
+                profile.qualification || "-";
+
+            document.getElementById("experience").textContent =
+                profile.experience ?? "-";
+
+            const photoImg = document.getElementById("facultyPhoto");
+            const photoPlaceholder = document.getElementById("facultyPhotoPlaceholder");
+
+            if (profile.hasProfilePhoto) {
+                try {
+                    const photoRes = await fetch(`${API_BASE}/staff/profile/photo`, {
+                        headers: { "Authorization": `Bearer ${token}` }
+                    });
+                    if (photoRes.ok) {
+                        const blob = await photoRes.blob();
+                        photoImg.src = URL.createObjectURL(blob);
+                        photoImg.hidden = false;
+                        photoPlaceholder.hidden = true;
+                    }
+                } catch {}
+            }
+        }
+
+        // ======================================
+        // 7. RESEARCH CATEGORY MAPPING
+        // ======================================
+
+        const categoryMap = {
+            "Journal": "journal",
+            "Conference": "conference",
+            "Book Publication": "book",
+            "Book Chapter": "book-chapter",
+            "Patent": "patent"
         };
 
-        // Store chart instances
+        // Initialize research counts
+        const researchData = {
+            journal: { submitted: 0, accepted: 0, published: 0 },
+            conference: { submitted: 0, accepted: 0, published: 0 },
+            book: { submitted: 0, accepted: 0, published: 0 },
+            "book-chapter": { submitted: 0, accepted: 0, published: 0 },
+            patent: { submitted: 0, accepted: 0, published: 0 }
+        };
+
+        // ======================================
+        // 8. CREATE RESEARCH CHARTS
+        // ======================================
+
         const researchCharts = {};
 
-        // Create doughnut charts
         function createResearchChart(category, data) {
 
             const canvas = document.getElementById(category + "-chart");
 
             if (!canvas) return;
 
+            const total = data.submitted + data.accepted + data.published;
+
             researchCharts[category] = new Chart(canvas, {
                 type: "doughnut",
 
                 data: {
-                    labels: ["Submitted", "Accepted", "Published"],
+                    labels: total === 0
+                        ? ["No Records"]
+                        : ["Submitted", "Accepted", "Published"],
 
                     datasets: [{
-                        data: [
-                            data.submitted,
-                            data.accepted,
-                            data.published
-                        ],
+                        data: total === 0
+                            ? [1]
+                            : [data.submitted, data.accepted, data.published],
 
-                        backgroundColor: [
-                            "#F59E0B",
-                            "#3B82F6",
-                            "#22C55E"
-                        ],
+                        backgroundColor: total === 0
+                            ? ["#e2e8f0"]
+                            : ["#F59E0B", "#3B82F6", "#22C55E"],
 
                         borderWidth: 0,
-                        hoverOffset: 6
+                        borderRadius: total === 0 ? 0 : 6,
+                        spacing: total === 0 ? 0 : 3,
+                        hoverOffset: total === 0 ? 0 : 6
                     }]
                 },
 
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-
-                    cutout: "68%",
+                    rotation: -90,
+                    circumference: 180,
+                    cutout: "70%",
 
                     plugins: {
                         legend: {
                             display: false
                         },
-
                         tooltip: {
-                            enabled: true
+                            enabled: total > 0
                         }
                     }
                 }
             });
         }
 
-        // Initialize all research charts
+        // Create initial empty charts
         Object.entries(researchData).forEach(([category, data]) => {
             createResearchChart(category, data);
         });
+
+        // ======================================
+        // 9. UPDATE RESEARCH COUNTS IN HTML
+        // ======================================
+
+        function updateResearchDashboard() {
+
+            Object.entries(researchData).forEach(([category, counts]) => {
+
+                const total =
+                    counts.submitted +
+                    counts.accepted +
+                    counts.published;
+
+                document.getElementById(category + "-total").textContent =
+                    total;
+
+                document.getElementById(category + "-submitted").textContent =
+                    counts.submitted;
+
+                document.getElementById(category + "-accepted").textContent =
+                    counts.accepted;
+
+                document.getElementById(category + "-published").textContent =
+                    counts.published;
+
+                // Update existing chart
+                const chart = researchCharts[category];
+                if (chart) {
+                    if (total === 0) {
+                        chart.data.labels = ["No Records"];
+                        chart.data.datasets[0].data = [1];
+                        chart.data.datasets[0].backgroundColor = ["#e2e8f0"];
+                        chart.data.datasets[0].borderRadius = 0;
+                        chart.data.datasets[0].spacing = 0;
+                        chart.data.datasets[0].hoverOffset = 0;
+                        chart.options.plugins.tooltip.enabled = false;
+                    } else {
+                        chart.data.labels = ["Submitted", "Accepted", "Published"];
+                        chart.data.datasets[0].data = [
+                            counts.submitted,
+                            counts.accepted,
+                            counts.published
+                        ];
+                        chart.data.datasets[0].backgroundColor = [
+                            "#F59E0B",
+                            "#3B82F6",
+                            "#22C55E"
+                        ];
+                        chart.data.datasets[0].borderRadius = 6;
+                        chart.data.datasets[0].spacing = 3;
+                        chart.data.datasets[0].hoverOffset = 6;
+                        chart.options.plugins.tooltip.enabled = true;
+                    }
+
+                    chart.update();
+                }
+            });
+        }
+
+        // ======================================
+        // 10. LOAD RESEARCH RECORDS
+        // ======================================
+
+        async function loadResearchRecords() {
+
+            const data = await apiGet("/staff/research");
+
+            const records = data.records || [];
+
+            // Reset counts before calculating
+            Object.values(researchData).forEach(counts => {
+                counts.submitted = 0;
+                counts.accepted = 0;
+                counts.published = 0;
+            });
+
+            records.forEach(record => {
+
+                const category = categoryMap[record.category];
+
+                if (!category) return;
+
+                const status = String(record.status || "").toLowerCase();
+
+                if (
+                    status === "submitted" ||
+                    status === "accepted" ||
+                    status === "published"
+                ) {
+                    researchData[category][status]++;
+                }
+            });
+
+            updateResearchDashboard();
+        }
+
+        // ======================================
+        // 11. INITIALIZE DASHBOARD
+        // ======================================
+
+        async function initializeDashboard() {
+
+            try {
+
+                showDashboardMessage("Loading dashboard...");
+
+                // Load profile and research together
+                await Promise.all([
+                    loadProfile(),
+                    loadResearchRecords()
+                ]);
+
+                const messageElement =
+                    document.getElementById("dashboardMessage");
+
+                if (messageElement) {
+                    messageElement.remove();
+                }
+
+            } catch (error) {
+
+                console.error("Dashboard error:", error);
+
+                showDashboardMessage(
+                    error.message || "Unable to load dashboard."
+                );
+            }
+        }
+
+        if (token && user) {
+            initializeDashboard();
+        }
+
 
     </script>
 </body>

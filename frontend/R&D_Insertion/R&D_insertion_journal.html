@@ -128,11 +128,11 @@
         ========================== */
 
         #journal-form {
-            margin-top: 100px;
+            margin-top: 120px;
         }
 
         .page-layout {
-            width: 92%;
+            width: 90%;
             max-width: 1250px;
             margin: 30px auto;
 
@@ -154,7 +154,7 @@
 
             background-color: white;
             border: 1px solid #ccc;
-            border-radius: 10px;
+            border-radius: 20px;
 
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         }
@@ -193,6 +193,12 @@
         .form-group input[type="text"]:focus {
             border-color: rgb(235, 120, 84);
             box-shadow: 0 0 5px rgba(235, 120, 84, 0.2);
+        }
+
+        .locked-field {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+            cursor: not-allowed;
         }
 
         .form-group input[type="file"] {
@@ -560,19 +566,21 @@
     <header class="header" id="header">
 
         <div class="logo">
-            <a href="home.html">
-                <img src="kce_clg_logo.png" alt="KCE">
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
             </a>
         </div>
 
         <nav class="nav">
-            <a href="home.html">Home</a>
-            <a href="#">Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">Home</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/reports.html">Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/all_research_reports.html" id="allReportsLink" hidden>All Research Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/staff_management.html" id="manageStaffLink" hidden>Manage Staff</a>
         </nav>
 
         <div class="profile">
 
-            <a href="profile.html" aria-label="Profile">
+            <a href="/staff-rnd-management-system/frontend/homepage/profile.html" aria-label="Profile">
 
                 <svg width="24" height="24" viewBox="0 0 24 24"
                     fill="none" stroke="currentColor"
@@ -648,24 +656,17 @@
                 </div>
 
 
-                <!-- Journal Image -->
-
                 <div class="form-group">
-
-                    <label for="journalImage">
-                        Journal Image
-                    </label>
+                    <label for="academicYear">Academic Year</label>
 
                     <input
-                        type="file"
-                        id="journalImage"
-                        name="journalImage"
-                        accept="image/*"
+                        type="text"
+                        id="academicYear"
+                        name="academicYear"
+                        placeholder="Example: 2026-2027"
                         required
                     >
-
                 </div>
-
 
                 <!-- Journal Status -->
 
@@ -687,18 +688,6 @@
 
                         </label>
 
-
-                        <label>
-
-                            <input
-                                type="radio"
-                                name="status"
-                                value="Rejected"
-                            >
-
-                            Rejected
-
-                        </label>
 
 
                         <label>
@@ -799,113 +788,224 @@
     <script>
 
 
-        /* =========================
-           1. HEADER SCROLL EFFECT
-        ========================== */
+// 1. HEADER SCROLL EFFECT
 
-        const header = document.getElementById("header");
+const header = document.getElementById("header");
+let lastScroll = window.scrollY;
 
-        let lastScroll = window.scrollY;
+window.addEventListener("scroll", () => {
+    const currentScroll = window.scrollY;
 
-        window.addEventListener("scroll", () => {
+    if (currentScroll <= 10) {
+        header.classList.remove("hide");
+    } else if (currentScroll > lastScroll + 5) {
+        header.classList.add("hide");
+    } else if (currentScroll < lastScroll - 5) {
+        header.classList.remove("hide");
+    }
 
-            const currentScroll = window.scrollY;
-
-            if (currentScroll <= 10) {
-
-                header.classList.remove("hide");
-
-            }
-
-            else if (currentScroll > lastScroll + 5) {
-
-                header.classList.add("hide");
-
-            }
-
-            else if (currentScroll < lastScroll - 5) {
-
-                header.classList.remove("hide");
-
-            }
-
-            lastScroll = currentScroll;
-        }, { passive: true });
+    lastScroll = currentScroll;
+}, { passive: true });
 
 
-        /* =========================
-           2. JOURNAL STATUS TRACKER
-        ========================== */
+// 2. JOURNAL STATUS TRACKER
 
-        // Get all radio buttons
-        const statusButtons = document.querySelectorAll(
-            'input[name="status"]'
-        );
+const journalForm = document.getElementById("journal-form");
 
-        // Get tracking elements
-        const trackingContainer =
-            document.getElementById("trackingContainer");
+const statusButtons = journalForm.querySelectorAll(
+    'input[name="status"]'
+);
 
-        const decisionCircle =
-            document.getElementById("decisionCircle");
+const trackingContainer = document.getElementById("trackingContainer");
+const decisionCircle = document.getElementById("decisionCircle");
+const decisionText = document.getElementById("decisionText");
 
-        const decisionText =
-            document.getElementById("decisionText");
+function updateJournalStatus(status) {
+    trackingContainer.classList.remove(
+        "accepted",
+        "rejected",
+        "in-progress"
+    );
 
-        // Function to update tracker
-        function updateJournalStatus(status) {
+    if (status === "Accepted") {
+        trackingContainer.classList.add("accepted");
+        decisionCircle.textContent = "✓";
+        decisionText.textContent = "Accepted";
+    } else {
+        trackingContainer.classList.add("in-progress");
+        decisionCircle.textContent = "2";
+        decisionText.textContent = "In Progress";
+    }
+}
 
-            // Remove previous status classes
-            trackingContainer.classList.remove(
-                "accepted",
-                "rejected",
-                "in-progress"
-            );
+statusButtons.forEach(button => {
+    button.addEventListener("change", () => {
+        if (button.checked) {
+            updateJournalStatus(button.value);
+        }
+    });
+});
 
-            // ACCEPTED STATUS
-            if (status === "Accepted") {
-                trackingContainer.classList.add("accepted");
-                decisionCircle.textContent = "✓";
-                decisionText.textContent = "Accepted";
-            }
 
-            // REJECTED STATUS
-            else if (status === "Rejected") {
-                trackingContainer.classList.add("rejected");
-                decisionCircle.textContent = "✕";
-                decisionText.textContent = "Rejected";
-            }
+// 3. JOURNAL API INTEGRATION (CREATE OR EDIT SUBMITTED RECORD)
 
-            // IN PROGRESS STATUS
-            else {
-                trackingContainer.classList.add("in-progress");
-                decisionCircle.textContent = "2";
-                decisionText.textContent = "In Progress";
-            }
+const recordId = new URLSearchParams(window.location.search).get("id");
+const submitBtn = journalForm.querySelector('button[type="submit"]');
+
+(function initNavRole() {
+    try {
+        const user = JSON.parse(sessionStorage.getItem("user") || "null");
+        if (user && user.role === "admin") {
+            const allReportsLink = document.getElementById("allReportsLink");
+            const manageStaffLink = document.getElementById("manageStaffLink");
+            if (allReportsLink) allReportsLink.hidden = false;
+            if (manageStaffLink) manageStaffLink.hidden = false;
+        }
+    } catch {}
+})();
+
+async function loadRecordForEdit() {
+    if (!recordId) return;
+
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+        window.location.replace("/staff-rnd-management-system/frontend/Login/R&D_Login_page.html");
+        return;
+    }
+
+    const response = await fetch("http://localhost:3000/api/staff/research", {
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Unable to load record.");
+
+    const record = (data.records || []).find(r => r._id === recordId);
+    if (!record) throw new Error("Research record not found.");
+    if (record.category !== "Journal") throw new Error("Invalid category for this page.");
+
+    if (record.status === "Accepted") {
+        window.location.replace(`/staff-rnd-management-system/frontend/publication_edit_pages/journal_publication_form.html?id=${encodeURIComponent(recordId)}`);
+        return;
+    }
+
+    const journalNameInput = journalForm.elements.namedItem("journalName");
+    const journalTitleInput = journalForm.elements.namedItem("journalTitle");
+    const academicYearInput = journalForm.elements.namedItem("academicYear");
+
+    journalNameInput.value = record.details?.journal?.journalName || "";
+    journalTitleInput.value = record.title || "";
+    academicYearInput.value = record.academicYear || "";
+
+    [journalNameInput, journalTitleInput, academicYearInput].forEach(el => {
+        el.readOnly = true;
+        el.classList.add("locked-field");
+    });
+
+    if (submitBtn) submitBtn.textContent = "Update";
+    updateJournalStatus("In Progress");
+}
+
+loadRecordForEdit().catch(err => {
+    alert(err.message);
+});
+
+journalForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    try {
+        const token = sessionStorage.getItem("token");
+
+        if (!token) {
+            throw new Error("Please log in again.");
         }
 
-        /* =========================
-           3. RADIO BUTTON EVENTS
-        ========================== */
-        statusButtons.forEach(function(button) {
-            button.addEventListener("change", function() {
-                if (this.checked) {
-
-                    updateJournalStatus(this.value);
-
-                }
-            });
-        });
-
-        /* =========================
-           4. INITIAL STATUS
-        ========================== */
-        const selectedStatus = document.querySelector(
+        const selectedStatus = journalForm.querySelector(
             'input[name="status"]:checked'
         );
-        if (selectedStatus) {
-            updateJournalStatus(selectedStatus.value);
+
+        if (!selectedStatus) {
+            throw new Error("Please select a status.");
         }
+
+        if (recordId) {
+            if (selectedStatus.value !== "Accepted") {
+                alert("Select Accepted to update the status of this Submitted record.");
+                return;
+            }
+
+            const response = await fetch(
+                `http://localhost:3000/api/staff/research/${encodeURIComponent(recordId)}/status`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ status: "Accepted" })
+                }
+            );
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to update status.");
+            }
+            alert("Status updated to Accepted.");
+            window.location.href = "/staff-rnd-management-system/frontend/homepage/overall_edit_page.html";
+            return;
+        }
+
+        const backendStatus =
+            selectedStatus.value === "In Progress"
+                ? "Submitted"
+                : selectedStatus.value;
+
+        const journalName =
+            journalForm.elements.namedItem("journalName").value.trim();
+
+        const journalTitle =
+            journalForm.elements.namedItem("journalTitle").value.trim();
+
+        const academicYear =
+            journalForm.elements.namedItem("academicYear").value.trim();
+
+        const response = await fetch(
+            "http://localhost:3000/api/staff/research",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    category: "Journal",
+                    title: journalTitle,
+                    academicYear,
+                    status: backendStatus,
+                    details: {
+                        journal: {
+                            journalName
+                        }
+                    }
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Journal submission failed.");
+        }
+
+        alert(data.message);
+        journalForm.reset();
+
+        updateJournalStatus("In Progress");
+
+    } catch (error) {
+        console.error("Journal submission error:", error);
+        alert(error.message);
+    }
+});
+
     </script>
 </body>
 </html>

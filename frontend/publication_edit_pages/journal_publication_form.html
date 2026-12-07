@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Journal Publication</title>
+  <style>
+    :root {
+      --page: #fae8e1;
+      --ink: #26384a;
+      --muted: #77818a;
+      --line: #e7e2df;
+      --accent: #e77d5d;
+      --accent-dark: #d96d50;
+      --success: #278d7f;
+      --soft: #f7f8f8;
+      --shadow: 0 12px 32px rgba(58, 45, 40, .07);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+
+    /* =========================
+           NAVIGATION HEADER
+        ========================== */
+
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 40px);
+            max-width: 1150px;
+
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+
+            padding: 12px 25px;
+            background: #ffffff;
+
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+
+            z-index: 1000;
+
+            transition: top 0.3s ease,
+                        transform 0.3s ease,
+                        opacity 0.3s ease;
+        }
+
+        .logo img {
+            display: block;
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            gap: 12px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: #222;
+            padding: 11px 24px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.25s ease;
+        }
+
+        .nav a:hover{
+            
+            background: rgb(235, 120, 84);
+            color: white;
+        
+        }
+        
+
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .profile {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+        }
+
+        .profile a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            color: #222;
+            text-decoration: none;
+            transition: 0.25s ease;
+        }
+
+        .profile a:hover {
+            background: rgb(235, 120, 84);
+            color: white;
+        }
+
+    .page-shell {
+      width: min(1080px, 100%);
+      margin: 90px auto 0;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(260px, .85fr);
+      align-items: center;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .card {
+      min-width: 0;
+      background: #fff;
+      border: 1px solid rgba(41, 54, 66, .13);
+      border-radius: 13px;
+      box-shadow: var(--shadow);
+    }
+
+    .form-card { padding: 32px 34px 27px; }
+    .tracking-card { padding: 29px 25px 31px; }
+
+    h1, h2 { color: var(--ink); margin-top: 0; }
+    h1 {
+      margin-bottom: 28px;
+      text-align: center;
+      font-size: 25px;
+      line-height: 1.25;
+    }
+    h2 { margin-bottom: 0; font-size: 21px; }
+
+    .field { min-width: 0; }
+    .field > label, .group-label {
+      display: block;
+      margin-bottom: 9px;
+      color: #26313c;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input[type="text"], input[type="number"], input[type="url"], input[type="file"]{
+      width: 100%;
+      height: 43px;
+      padding: 0 12px;
+      border: 1px solid #bfc0c1;
+      border-radius: 6px;
+      background: #fff;
+      color: #283746;
+      font: 14px Arial, sans-serif;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .form-group input[type="file"] {
+    width: 100%;
+    height: 43px;
+    padding: 12px;
+    border: 1px solid #bfc0c1;
+    border-radius: 6px;
+    color: #283746;
+    background: #fff;
+    font: 14px Arial, sans-serif;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    }
+    input::placeholder { color: #92979c; }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(231, 125, 93, .13);
+    }
+    .locked-field {
+      background: #f4f5f5 !important;
+      color: #68737b !important;
+      cursor: not-allowed;
+    }
+
+    .stack { display: grid; gap: 19px; }
+    .section-divider { height: 1px; margin: 23px 0 20px; background: #eee9e6; }
+
+    .status-block, .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 13px 25px;
+    }
+
+    .choice {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #47525c;
+      font: 14px Arial, sans-serif;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .published-details[hidden] { display: none; }
+    .published-details { margin-top: 22px; }
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 20px;
+    }
+
+    .subsection { margin-top: 23px; }
+    .subsection .group-label { margin-bottom: 12px; }
+    .sdg-options { gap: 12px 22px; }
+    .sdg-choice { align-items: flex-start; }
+    .sdg-choice small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font: 11px/1.35 Arial, sans-serif;
+    }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-start;
+      gap: 12px;
+      margin-top: 29px;
+    }
+
+    button {
+      min-width: 105px;
+      padding: 11px 20px;
+      border: 0;
+      border-radius: 6px;
+      font: 14px Georgia, 'Times New Roman', serif;
+      cursor: pointer;
+      transition: transform .12s, background .12s;
+    }
+    button:active { transform: translateY(1px); }
+    .btn-primary { color: #fff; background: var(--accent); }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary { color: #5b6670; background: #ededed; }
+    .btn-secondary:hover { background: #e2e2e2; }
+
+    .tracker { margin: 39px 0 0; }
+    .track-line {
+      --progress-fill: 50%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      position: relative;
+      align-items: start;
+    }
+    .track-line::before {
+      content: '';
+      position: absolute;
+      left: 16.67%;
+      right: 16.67%;
+      top: 14px;
+      height: 3px;
+      border-radius: 4px;
+      background: linear-gradient(to right, var(--success) var(--progress-fill), #dedfdf var(--progress-fill));
+      z-index: 0;
+    }
+    .track-step {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      color: #8a9095;
+    }
+    .track-dot {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      margin: 0 auto 10px;
+      border: 2px solid #d7d9da;
+      border-radius: 50%;
+      background: #fff;
+      color: #969da2;
+      font: 12px Arial, sans-serif;
+    }
+    .track-label { display: block; font-size: 12px; white-space: nowrap; }
+    .track-step.done .track-dot {
+      border-color: var(--success);
+      background: var(--success);
+      color: #fff;
+    }
+    .track-step.current .track-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 0 4px rgba(231, 125, 93, .13);
+    }
+    .track-step.done .track-label,
+    .track-step.current .track-label {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 5;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: #26384a;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(0,0,0,.15);
+      font: 13px Arial, sans-serif;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 15px);
+      transition: .2s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 820px) {
+      body { padding: 24px 14px; }
+      .layout { grid-template-columns: 1fr; max-width: 680px; margin: 0 auto; }
+      .tracking-card { grid-row: 1; }
+      .tracker { margin-top: 28px; }
+    }
+
+    @media (max-width: 540px) {
+      .form-card, .tracking-card { padding: 24px 19px; }
+      h1 { font-size: 22px; margin-bottom: 24px; }
+      .details-grid { grid-template-columns: 1fr; }
+      .form-actions { flex-direction: row; }
+      button { min-width: 100px; }
+      .track-label { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================
+         NAVIGATION BAR
+    ========================== -->
+
+    <header class="header" id="header">
+
+        <div class="logo">
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        <nav class="nav">
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">Home</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/reports.html">Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/all_research_reports.html" id="allReportsLink" hidden>All Research Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/staff_management.html" id="manageStaffLink" hidden>Manage Staff</a>
+        </nav>
+
+        <div class="profile">
+
+            <a href="/staff-rnd-management-system/frontend/homepage/profile.html" aria-label="Profile">
+
+                <svg width="24" height="24" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+
+                </svg>
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+
+  <main class="page-shell">
+    <div class="layout">
+      <section class="card form-card" aria-labelledby="form-title">
+        <h1 id="form-title">Journal Publication Information</h1>
+
+        <form id="publication-form" data-category="Journal">
+          <div class="stack">
+            <div class="field">
+              <label for="journal-name">Name of Journal</label>
+              <input class="locked-field" id="journal-name" name="journalName" type="text" placeholder="Auto-filled journal name" readonly />
+            </div>
+            <div class="field">
+              <label for="journal-title">Title of Journal Paper</label>
+              <input class="locked-field" id="journal-title" name="journalTitle" type="text" placeholder="Auto-filled paper title" readonly />
+            </div>
+            <!-- Journal Image -->
+            <div class="form-group">
+              <label for="journalImage">
+                Journal Image (JPG, JPEG, WebP or PDF)
+              </label>
+              <input
+                type="file"
+                id="journalImage"
+                name="proof"
+                accept=".jpg, .jpeg, .webp, .pdf"
+                required
+              >
+            </div>
+          </div>
+          
+
+          <div class="section-divider"></div>
+
+
+          <div class="published-details" id="published-details" hidden>
+            <div class="section-divider"></div>
+
+            <div class="details-grid">
+              <div class="field">
+                <label for="volume">Volume</label>
+                <input id="volume" name="volume" type="text" placeholder="e.g. 12" />
+              </div>
+              <div class="field">
+                <label for="issue-number">Issue Number</label>
+                <input id="issue-number" name="number" type="text" placeholder="e.g. 1" />
+              </div>
+              <div class="field">
+                <label for="doi">DOI</label>
+                <input id="doi" name="doi" type="text" placeholder="10.xxxx/xxxxx" />
+              </div>
+              <div class="field">
+                <label for="issn">ISSN</label>
+                <input id="issn" name="issn" type="text" placeholder="e.g. 2581-4621" />
+              </div>
+              <div class="field">
+                <label for="year">Year of Issue</label>
+                <input id="year" name="yearOfIssue" type="number" min="1900" max="2100" placeholder="YYYY" />
+              </div>
+              <div class="field">
+                <label for="pages">Page Number</label>
+                <input id="pages" name="pageNumber" type="text" placeholder="e.g. 120–128" />
+              </div>
+            </div>
+
+            <div class="subsection">
+              <span class="group-label">Indexing / Recognition</span>
+              <div class="options-row">
+                <label class="choice"><input type="checkbox" name="indexing" value="Scopus" /> Scopus</label>
+                <label class="choice"><input type="checkbox" name="indexing" value="WoS" /> WoS</label>
+                <label class="choice"><input type="checkbox" name="indexing" value="SCI" /> SCI</label>
+                <label class="choice"><input type="checkbox" name="indexing" value="Refereed" /> Refereed</label>
+              </div>
+            </div>
+
+            <div class="subsection">
+              <span class="group-label">SDG Goals</span>
+              <div class="options-row sdg-options">
+                <label class="choice sdg-choice">
+                  <input type="checkbox" name="sdgGoals" value="3" />
+                  <span>SDG 3<small>Good Health and Well-being</small></span>
+                </label>
+                <label class="choice sdg-choice">
+                  <input type="checkbox" name="sdgGoals" value="4" />
+                  <span>SDG 4<small>Quality Education</small></span>
+                </label>
+                <label class="choice sdg-choice">
+                  <input type="checkbox" name="sdgGoals" value="9" />
+                  <span>SDG 9<small>Industry, Innovation and Infrastructure</small></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn-primary" type="submit">Save</button>
+            <button class="btn-secondary" id="cancel-button" type="button">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="card tracking-card" aria-labelledby="tracking-title">
+        <h2 id="tracking-title">Publication Tracking</h2>
+        <div class="tracker" aria-label="Publication progress">
+          <div class="track-line" id="track-line">
+            <div class="track-step done" data-step="Submitted">
+              <span class="track-dot">✓</span>
+              <span class="track-label">Submitted</span>
+            </div>
+            <div class="track-step current" data-step="Accepted">
+              <span class="track-dot">2</span>
+              <span class="track-label">Accepted</span>
+            </div>
+            <div class="track-step" data-step="Published">
+              <span class="track-dot">3</span>
+              <span class="track-label">Published</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+/* =========================
+           1. HEADER SCROLL EFFECT
+        ========================== */
+
+        const header = document.getElementById("header");
+
+        let lastScroll = window.scrollY;
+
+        window.addEventListener("scroll", () => {
+
+            const currentScroll = window.scrollY;
+
+            if (currentScroll <= 10) {
+
+                header.classList.remove("hide");
+
+            }
+
+            else if (currentScroll > lastScroll + 5) {
+
+                header.classList.add("hide");
+
+            }
+
+            else if (currentScroll < lastScroll - 5) {
+
+                header.classList.remove("hide");
+
+            }
+
+            lastScroll = currentScroll;
+        }, { passive: true });
+
+
+
+const API = "http://localhost:3000/api/staff";
+
+const form = document.getElementById("publication-form");
+const category = form.dataset.category;
+const toast = document.getElementById("toast");
+const detailsSection = document.getElementById("published-details");
+const proofInput = form.querySelector('input[type="file"]');
+
+const token = sessionStorage.getItem("token");
+const recordId = new URLSearchParams(window.location.search).get("id");
+
+let currentRecord = null;
+
+const categoryKeys = {
+    "Journal": "journal",
+    "Conference": "conference",
+    "Book Publication": "book",
+    "Book Chapter": "bookChapter",
+    "Patent": "patent"
+};
+
+function showMessage(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+}
+
+async function apiRequest(url, options = {}) {
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            Authorization: `Bearer ${token}`,
+            ...(options.headers || {})
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || "Request failed");
+    }
+
+    return data;
+}
+
+function setField(name, value) {
+    const field = form.elements.namedItem(name);
+
+    if (field && value !== undefined && value !== null) {
+        field.value = value;
+    }
+}
+
+function setCheckboxes(name, values = []) {
+    form.querySelectorAll(`input[name="${name}"]`).forEach(input => {
+        input.checked = values.map(String).includes(input.value);
+    });
+}
+
+function updateTracker(status) {
+    const steps = ["Submitted", "Accepted", "Published"];
+    const trackLine = document.getElementById("track-line");
+
+    if (!trackLine) return;
+
+    const activeIndex = steps.indexOf(status);
+
+    trackLine.style.setProperty(
+        "--progress-fill",
+        `${Math.max(0, activeIndex) * 50}%`
+    );
+
+    document.querySelectorAll(".track-step").forEach((step, index) => {
+        const dot = step.querySelector(".track-dot");
+
+        step.classList.remove("done", "current");
+
+        if (index < activeIndex) {
+            step.classList.add("done");
+            dot.textContent = "✓";
+        } else if (index === activeIndex) {
+            step.classList.add("current");
+            dot.textContent = String(index + 1);
+        } else {
+            dot.textContent = String(index + 1);
+        }
+    });
+}
+
+function populatePage(record) {
+    const key = categoryKeys[category];
+    const details = record.details?.[key] || {};
+
+    // Common title and category-specific readonly fields
+    if (category === "Journal") {
+        setField("journalName", details.journalName);
+        setField("journalTitle", record.title);
+    }
+
+    if (category === "Conference") {
+        setField("conferenceName", details.conferenceName);
+        setField("conferenceTitle", record.title);
+    }
+
+    if (category === "Book Publication") {
+        setField("bookName", record.title);
+    }
+
+    if (category === "Book Chapter") {
+        setField("bookName", details.bookTitle);
+        setField("bookTitle", record.title);
+    }
+
+    if (category === "Patent") {
+        setField("bookName", record.title);
+        setField("inventorList", (details.inventors || []).join(", "));
+    }
+
+    // Common publication details
+    setField("volume", details.volume);
+    setField("number", details.number);
+    setField("doi", details.doi);
+    setField("issn", details.issn);
+    setField("yearOfIssue", details.publicationYear);
+    setField("pageNumber", details.pageNumber);
+
+    setCheckboxes("indexing", details.indexing);
+    setCheckboxes("sdgGoals", details.sdgGoals);
+
+    // Book fields
+    setField("ISSN/ISBN_Number", details.isbnIssn);
+    setField("publishers", details.publisher);
+
+    // Patent fields
+    setField("applicationNumber", details.applicationNumber);
+    setField("applicationFilingDate", details.filingDate?.slice(0, 10));
+    setField("publicationDate", details.publicationDate?.slice(0, 10));
+    setField("patentStatus", details.patentStatus);
+
+    updateTracker(record.status);
+}
+
+function buildDetails() {
+    const key = categoryKeys[category];
+    const value = name => form.elements.namedItem(name)?.value?.trim() || "";
+
+    const details = {};
+
+    if (category === "Journal" || category === "Conference") {
+        details.volume = value("volume");
+        details.number = value("number");
+        details.doi = value("doi");
+        const yr = value("yearOfIssue");
+        if (yr) details.publicationYear = Number(yr);
+        details.pageNumber = value("pageNumber");
+
+        details.indexing = [...form.querySelectorAll(
+            'input[name="indexing"]:checked'
+        )].map(input => input.value);
+
+        if (category === "Journal") {
+            details.journalName = value("journalName");
+            details.issn = value("issn");
+            details.sdgGoals = [...form.querySelectorAll(
+                'input[name="sdgGoals"]:checked'
+            )].map(input => String(input.value));
+        }
+
+        if (category === "Conference") {
+            details.conferenceName = value("conferenceName");
+        }
+    }
+
+    if (category === "Book Publication") {
+        details.isbnIssn = value("ISSN/ISBN_Number");
+        details.publisher = value("publishers");
+    }
+
+    if (category === "Book Chapter") {
+        details.bookTitle = value("bookName");
+        details.isbnIssn = value("ISSN/ISBN_Number");
+        details.publisher = value("publishers");
+    }
+
+    if (category === "Patent") {
+        details.applicationNumber = value("applicationNumber");
+        details.filingDate = value("applicationFilingDate");
+        details.publicationDate = value("publicationDate");
+        details.patentStatus = value("patentStatus");
+    }
+
+    return { [key]: details };
+}
+
+async function loadRecord() {
+    if (!token || !recordId) {
+        throw new Error("Login or research record information is missing");
+    }
+
+    const data = await apiRequest(`${API}/research`);
+
+    currentRecord = data.records.find(
+        record => record._id === recordId
+    );
+
+    if (!currentRecord) {
+        throw new Error("Research record not found");
+    }
+
+    if (currentRecord.category !== category) {
+        throw new Error("This page does not match the research category");
+    }
+
+    populatePage(currentRecord);
+
+    if (currentRecord.status !== "Accepted") {
+        throw new Error(
+            `This page requires an Accepted record. Current status: ${currentRecord.status}`
+        );
+    }
+
+    // If proof was already uploaded, don't require another upload.
+    proofInput.required = !currentRecord.proof;
+
+    if (currentRecord.proof) {
+        showMessage("Proof already uploaded. You can complete publication.");
+    }
+
+    detailsSection.hidden = false;
+}
+
+form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    try {
+        if (!currentRecord || currentRecord.status !== "Accepted") {
+            throw new Error("Only Accepted records can be updated here");
+        }
+
+        // 1. Save category-specific publication details
+        await apiRequest(`${API}/research/${recordId}/details`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                details: buildDetails()
+            })
+        });
+
+        // 2. Upload proof if it has not already been uploaded
+        if (!currentRecord.proof) {
+            const file = proofInput.files[0];
+
+            if (!file) {
+                throw new Error("Please select the first-page proof");
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                throw new Error("Proof must not exceed 5 MB");
+            }
+
+            const formData = new FormData();
+            formData.append("proof", file);
+
+            await apiRequest(`${API}/research/${recordId}/proof`, {
+                method: "POST",
+                body: formData
+            });
+        }
+
+        // 3. Change workflow status only after proof upload succeeds
+        await apiRequest(`${API}/research/${recordId}/status`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                status: "Published"
+            })
+        });
+
+        showMessage("Publication details saved and record published.");
+
+        currentRecord.status = "Published";
+        updateTracker("Published");
+
+        form.querySelectorAll("input, button").forEach(element => {
+            element.disabled = true;
+        });
+
+    } catch (error) {
+        showMessage(error.message);
+    }
+});
+
+// Cancel button & role nav
+(function () {
+    const cancelBtn = document.getElementById("cancel-button");
+    if (cancelBtn) {
+        cancelBtn.addEventListener("click", () => {
+            window.location.href = "/staff-rnd-management-system/frontend/homepage/overall_edit_page.html";
+        });
+    }
+    try {
+        const user = JSON.parse(sessionStorage.getItem("user") || "null");
+        if (user && user.role === "admin") {
+            const allReportsLink = document.getElementById("allReportsLink");
+            const manageStaffLink = document.getElementById("manageStaffLink");
+            if (allReportsLink) allReportsLink.hidden = false;
+            if (manageStaffLink) manageStaffLink.hidden = false;
+        }
+    } catch {}
+})();
+
+// Load the selected research record
+loadRecord().catch(error => {
+    showMessage(error.message);
+    form.querySelectorAll("input, button").forEach(element => {
+        element.disabled = true;
+    });
+});
+
+  </script>
+</body>
+</html>

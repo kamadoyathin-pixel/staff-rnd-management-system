@@ -40,6 +40,25 @@ const staffSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0
+    },
+
+    profilePhoto: {
+        type: new mongoose.Schema({
+            storageKey: { type: String, required: true },
+            originalName: { type: String, required: true },
+            mimeType: {
+                type: String,
+                enum: ["image/jpeg", "image/png", "image/webp"],
+                required: true
+            },
+            size: {
+                type: Number,
+                required: true,
+                min: 1,
+                max: 5 * 1024 * 1024
+            }
+        }, { _id: false }),
+        default: undefined
     }
 
 }, { timestamps: true });

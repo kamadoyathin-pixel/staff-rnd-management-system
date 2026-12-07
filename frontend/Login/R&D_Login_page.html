@@ -123,20 +123,97 @@
             text-decoration: underline;
             color: #c9181d;
         }
+
+        dialog.forgot-dialog {
+            width: min(420px, calc(100% - 28px));
+            padding: 26px;
+            border: none;
+            border-radius: 12px;
+            background: whitesmoke;
+            box-shadow: 0 12px 32px rgba(122, 39, 35, 0.3);
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        dialog.forgot-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(3px);
+        }
+
+        .forgot-dialog h3 {
+            margin: 0 0 8px;
+        }
+
+        .forgot-dialog p.subtitle {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .forgot-field {
+            margin-bottom: 14px;
+        }
+
+        .forgot-field label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .forgot-field input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        .forgot-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .forgot-actions button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-reset {
+            background: rgb(248, 164, 138);
+            color: #fff;
+        }
+
+        .btn-reset:hover {
+            background: #dd8150;
+        }
+
+        #forgotMessage {
+            font-size: 13px;
+            min-height: 18px;
+            margin: 6px 0;
+        }
         
     </style>
 </head>
 <body>
 
     <div class="login-logo">
-        <img src="kce_clg_logo.png" alt="KCE">
+        <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
     </div>
 
     <main id="login-main">
         
         <h2 style="margin-bottom: 50px;">Login </h2>
 
-        <form action="#loginrequest">
+        <form id="loginForm">
 
             <div class="form-group">
                 <label for="login-ID">Email / UID :</label>
@@ -144,10 +221,11 @@
                          placeholder="Enter Email / UID" name="email"
                          autocomplete="email"
                          required>
+
             </div>
             
             <div class="form-group">
-                <label for="password">Password :</label>
+                <label for="login-password">Password :</label>
                 <div class="password-box">
                 <input type="password" id="login-password" name="password"
                         autocomplete="current-password"
@@ -157,18 +235,46 @@
                 </div>
             </div>
             <div class="forgot-password">
-                <a href="#forgotpassword">Forgot Password?</a>
+                <a href="#forgotpassword" id="forgotPasswordLink">Forgot Password?</a>
             </div>
            
             <div class="remember">
                 <input type="checkbox" id="login-remember">
                 <label for="login-remember">Remember me</label>
             </div>
-
+            <p id="loginMessage" role="alert"></p>
             <div>
                 <button type="submit">LOGIN</button>
             </div>
         </form>
     </main>
+
+    <dialog class="forgot-dialog" id="forgotDialog" aria-labelledby="forgotTitle">
+        <h3 id="forgotTitle">Reset Password</h3>
+        <p class="subtitle">Verify your Faculty ID and Email to set a new password.</p>
+        <form id="forgotForm">
+            <div class="forgot-field">
+                <label for="fpFacultyId">Faculty ID :</label>
+                <input type="text" id="fpFacultyId" placeholder="Enter your Faculty ID" required>
+            </div>
+            <div class="forgot-field">
+                <label for="fpEmail">Email :</label>
+                <input type="email" id="fpEmail" placeholder="Enter your registered Email" required>
+            </div>
+            <div class="forgot-field">
+                <label for="fpNewPassword">New Password :</label>
+                <input type="password" id="fpNewPassword" placeholder="Minimum 8 characters" minlength="8" required>
+            </div>
+            <div class="forgot-field">
+                <label for="fpConfirmPassword">Confirm Password :</label>
+                <input type="password" id="fpConfirmPassword" placeholder="Re-enter new password" minlength="8" required>
+            </div>
+            <p id="forgotMessage" role="alert"></p>
+            <div class="forgot-actions">
+                <button type="button" class="btn-cancel" id="cancelForgotBtn">Cancel</button>
+                <button type="submit" class="btn-reset" id="resetPasswordBtn">Reset Password</button>
+            </div>
+        </form>
+    </dialog>
 </body>
 </html>

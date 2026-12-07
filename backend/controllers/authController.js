@@ -75,4 +75,51 @@ const login = async (req, res) => {
     }
 };
 
-module.exports = { login };
+const forgotPassword = async (req, res) => {
+    try {
+        const { facultyId, email, newPassword } = req.body;
+
+        if (!facultyId || !email || !newPassword) {
+            return res.status(400).json({
+                message: "Please provide Faculty ID, email, and new password"
+            });
+        }
+
+        if (typeof newPassword !== "string" || newPassword.length < 8) {
+            return res.status(400).json({
+                message: "New password must be at least 8 characters long"
+            });
+        }
+
+        const user = await User.findOne({
+            facultyId: String(facultyId).trim(),
+            email: String(email).trim().toLowerCase()
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "No account found matching that Faculty ID and email"
+            });
+        }
+
+        if (!user.isActive) {
+            return res.status(403).json({
+                message: "Your account has been deactivated"
+            });
+        }
+
+        user.passwordHash = await bcrypt.hash(newPassword, 12);
+        await user.save();
+
+        return res.status(200).json({
+            message: "Password reset successful. You can now log in."
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: "Server error",
+            error: error.message
+        });
+    }
+};
+
+module.exports = { login, forgotPassword };

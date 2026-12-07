@@ -1,0 +1,1165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>R&D Patent Insertion Page</title>
+
+    <style>
+
+        /* =========================
+           GENERAL STYLING
+        ========================== */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: rgb(250, 229, 223);
+            min-height: 100vh;
+            padding: 30px 0;
+        }
+
+
+        /* =========================
+           NAVIGATION HEADER
+        ========================== */
+
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 40px);
+            max-width: 1150px;
+
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+
+            padding: 12px 25px;
+            background: #ffffff;
+
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+
+            z-index: 1000;
+
+            transition: top 0.3s ease,
+                        transform 0.3s ease,
+                        opacity 0.3s ease;
+        }
+
+        .logo img {
+            display: block;
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            gap: 12px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: #222;
+            padding: 11px 24px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.25s ease;
+        }
+
+        .nav a:hover{
+            
+            background: rgb(235, 120, 84);
+            color: white;
+        
+        }
+        
+
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .profile {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+        }
+
+        .profile a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            color: #222;
+            text-decoration: none;
+            transition: 0.25s ease;
+        }
+
+        .profile a:hover {
+            background: rgb(235, 120, 84);
+            color: white;
+        }
+
+
+        /* =========================
+           MAIN PAGE LAYOUT
+        ========================== */
+
+        #patent-form {
+            margin-top: 120px;
+        }
+
+        .page-layout {
+            width: 90%;
+            max-width: 1250px;
+            margin: 30px auto;
+
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+
+            align-items: stretch;
+        }
+
+
+        /* =========================
+           PATENT INFORMATION
+        ========================== */
+
+        .patent-information {
+            width: 100%;
+            padding: 35px;
+
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .patent-information h2 {
+            text-align: center;
+            font-size: 26px;
+            color: #1e3a5f;
+            margin-bottom: 35px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 25px;
+        }
+
+        .form-group > label {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .form-group input[type="text"] {
+            width: 65%;
+            padding: 12px;
+            font-size: 15px;
+
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            outline: none;
+
+            transition: border-color 0.3s;
+        }
+
+        .form-group input[type="text"]:focus {
+            border-color: rgb(235, 120, 84);
+            box-shadow: 0 0 5px rgba(235, 120, 84, 0.2);
+        }
+
+        .locked-field {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+            cursor: not-allowed;
+        }
+
+        .form-group input[type="file"] {
+            width: 65%;
+            padding: 12px;
+            font-size: 14px;
+
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            background-color: #fafafa;
+        }
+
+        /* INVENTOR INPUT FIELDS */
+
+        #inventor-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .inventor-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .inventor-input input {
+            width: 65%;
+            padding: 12px;
+            font-size: 15px;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .inventor-input input:focus {
+            border-color: rgb(235, 120, 84);
+            box-shadow: 0 0 5px rgba(235, 120, 84, 0.2);
+        }
+
+        /* ADD BUTTON */
+
+        .add-inventor-btn {
+            margin-top: 12px;
+            padding: 10px 15px;
+            background-color: white;
+            color: rgb(235, 120, 84);
+            border: 1px solid rgb(235, 120, 84);
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            width: fit-content;
+        }
+
+        .add-inventor-btn:hover {
+            background-color: rgb(235, 120, 84);
+            color: white;
+        }
+
+        /* REMOVE BUTTON */
+
+        .remove-inventor-btn {
+            padding: 10px 14px;
+            background-color: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .remove-inventor-btn:hover {
+            background-color: #b91c1c;
+        }
+        /* =========================
+           PATENT STATUS OPTIONS
+        ========================== */
+
+        .status-options {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .status-options label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            font-size: 15px;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .status-options input[type="radio"] {
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+            accent-color: rgb(235, 120, 84);
+        }
+
+
+        /* =========================
+           SUBMIT BUTTON
+        ========================== */
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 35px;
+        }
+
+        .submit-btn {
+            width: 110px;
+            padding: 12px;
+
+            background-color: rgb(235, 120, 84);
+            color: white;
+
+            border: none;
+            border-radius: 6px;
+
+            font-size: 16px;
+            cursor: pointer;
+
+            transition: background-color 0.3s;
+        }
+
+        .submit-btn:hover {
+            background-color: rgb(230, 81, 35);
+        }
+
+
+        /* =========================
+           PATENT TRACKING SECTION
+        ========================== */
+
+        .tracking-container {
+            width: 100%;
+            padding: 30px 25px;
+
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .tracking-container h2 {
+            font-size: 24px;
+            color: #1e3a5f;
+            margin-bottom: 10px;
+        }
+
+        .tracking-subtitle {
+            font-size: 15px;
+            color: #777;
+            margin-bottom: 45px;
+        }
+
+
+        /* =========================
+           HORIZONTAL PROGRESS TRACKER
+        ========================== */
+
+        .progress-tracker {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+
+            position: relative;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* Connecting Line */
+
+        .progress-line {
+            position: absolute;
+
+            top: 15px;
+            left: 15px;
+            right: 15px;
+
+            height: 4px;
+            background-color: #ddd;
+
+            z-index: 0;
+        }
+
+        /* Progress Line Active */
+
+        .progress-line::before {
+            content: "";
+
+            position: absolute;
+            top: 0;
+            left: 0;
+
+            width: 100%;
+            height: 100%;
+
+            background-color: #269b91;
+
+            transition: background-color 0.3s;
+        }
+
+        /* Individual Progress Steps */
+
+        .progress-step {
+            width: 50%;
+            position: relative;
+            z-index: 1;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+
+            text-align: center;
+        }
+
+        /* Progress Circles */
+
+        .progress-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 16px;
+            font-weight: bold;
+
+            background-color: #ddd;
+            color: white;
+
+            border: 3px solid white;
+
+            transition: all 0.3s ease;
+        }
+
+        /* Submitted Circle */
+
+        .submitted-circle {
+            background-color: #269b91;
+            outline: 2px solid #269b91;
+        }
+
+        /* Default Decision Circle */
+
+        .decision-circle {
+            background-color: #f59e0b;
+            outline: 2px solid #f59e0b;
+        }
+
+        /* Accepted - Green Glow */
+
+        .tracking-container.accepted .decision-circle {
+            background-color: #16a34a;
+            outline: 3px solid #16a34a;
+
+            box-shadow: 0 0 10px 4px rgba(22, 163, 74, 0.45);
+        }
+
+        .tracking-container.accepted .progress-line::before {
+            background-color: #16a34a;
+        }
+
+        /* Rejected - Red Glow */
+
+        .tracking-container.rejected .decision-circle {
+            background-color: #dc2626;
+            outline: 3px solid #dc2626;
+
+            box-shadow: 0 0 10px 4px rgba(220, 38, 38, 0.45);
+        }
+
+        .tracking-container.rejected .progress-line::before {
+            background-color: #dc2626;
+        }
+
+        /* In Progress - Orange Glow */
+
+        .tracking-container.in-progress .decision-circle {
+            background-color: #f59e0b;
+            outline: 3px solid #f59e0b;
+
+            box-shadow: 0 0 10px 4px rgba(245, 158, 11, 0.4);
+        }
+
+        .tracking-container.in-progress .progress-line::before {
+            background-color: #ddd;
+        }
+
+        /* Progress Labels */
+
+        .progress-step p {
+            margin-top: 18px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .tracking-container.accepted #decisionText {
+            color: #16a34a;
+        }
+
+        .tracking-container.rejected #decisionText {
+            color: #dc2626;
+        }
+
+        .tracking-container.in-progress #decisionText {
+            color: #d97706;
+        }
+
+
+        /* =========================
+           RESPONSIVE DESIGN
+        ========================== */
+
+        @media (max-width: 768px) {
+
+            .header {
+                width: calc(100% - 24px);
+                top: 12px;
+                padding: 9px 14px;
+            }
+
+            .logo img {
+                width: 36px;
+                height: 36px;
+            }
+
+            .nav {
+                gap: 4px;
+            }
+
+            .nav a {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+
+            .page-layout {
+                grid-template-columns: 1fr;
+                width: 95%;
+                gap: 20px;
+            }
+
+            .patent-information {
+                padding: 20px;
+            }
+
+            .form-group input[type="text"],
+            .form-group input[type="file"] {
+                width: 100%;
+            }
+
+            .status-options {
+                gap: 20px;
+            }
+
+            .patent-information h2 {
+                font-size: 22px;
+            }
+
+            .tracking-container {
+                padding: 25px 20px;
+                min-height: 200px;
+            }
+
+            .tracking-container h2 {
+                font-size: 22px;
+            }
+        }
+
+        @media (max-width: 400px) {
+
+            .header {
+                grid-template-columns: auto 1fr auto;
+                padding: 8px;
+            }
+
+            .nav a {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+
+            .status-options {
+                gap: 12px;
+            }
+
+            .progress-step p {
+                font-size: 12px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .header,
+            .nav a,
+            .progress-circle,
+            .submit-btn {
+                transition: none;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- =========================
+         NAVIGATION BAR
+    ========================== -->
+
+    <header class="header" id="header">
+
+        <div class="logo">
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        <nav class="nav">
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">Home</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/reports.html">Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/all_research_reports.html" id="allReportsLink" hidden>All Research Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/staff_management.html" id="manageStaffLink" hidden>Manage Staff</a>
+        </nav>
+
+        <div class="profile">
+
+            <a href="/staff-rnd-management-system/frontend/homepage/profile.html" aria-label="Profile">
+
+                <svg width="24" height="24" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+
+                </svg>
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- =========================
+         MAIN PATENT FORM
+    ========================== -->
+
+    <form action="#" method="POST"
+          enctype="multipart/form-data"
+          id="patent-form">
+
+        <div class="page-layout">
+
+            <!-- LEFT SIDE: PATENT INFORMATION -->
+
+            <div class="patent-information">
+
+                <h2>Patent Information</h2>
+
+                <!-- Patent Title -->
+
+                <div class="form-group">
+
+                    <label for="patentTitle">
+                        Title of the Patent
+                    </label>
+
+                    <input
+                        type="text"
+                        id="patentTitle"
+                        name="patentTitle"
+                        placeholder="Enter Title of Patent"
+                        required
+                    >
+
+                </div>
+
+                <!-- List of Inventors -->
+
+                <div class="form-group">
+
+                    <label>List of Inventors</label>
+
+                    <div id="inventor-container">
+
+                        <div class="inventor-input">
+
+                            <input
+                                type="text"
+                                name="inventors[]"
+                                placeholder="Enter Inventor 1"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+                    <button type="button"
+                            id="addInventor"
+                            class="add-inventor-btn">
+
+                        + Add Inventor
+
+                    </button>
+
+                </div>
+
+                <div class="form-group">
+                    <label for="academicYear">Academic Year</label>
+
+                    <input
+                        type="text"
+                        id="academicYear"
+                        name="academicYear"
+                        placeholder="Example: 2026-2027"
+                        required
+                    >
+                </div>
+                <!-- Patent Status -->
+
+                <div class="form-group">
+
+                    <label>Patent Status</label>
+
+                    <div class="status-options">
+
+                        <label>
+
+                            <input
+                                type="radio"
+                                name="status"
+                                value="Accepted"
+                            >
+
+                            Accepted
+
+                        </label>
+
+
+                        <label>
+
+                            <input
+                                type="radio"
+                                name="status"
+                                value="In Progress"
+                                checked
+                            >
+
+                            In Progress
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Submit Button -->
+
+                <div class="button-container">
+
+                    <button type="submit" class="submit-btn">
+                        Submit
+                    </button>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- RIGHT SIDE: PATENT TRACKING -->
+
+            <div class="tracking-container in-progress"
+                 id="trackingContainer">
+
+                <h2>Patent Tracking</h2>
+
+                <p class="tracking-subtitle">
+                    Track patent progress
+                </p>
+
+
+                <!-- Horizontal Progress Tracker -->
+
+                <div class="progress-tracker">
+
+                    <div class="progress-line"></div>
+
+
+                    <!-- First Stage: Submitted -->
+
+                    <div class="progress-step">
+
+                        <div class="progress-circle submitted-circle">
+                            ✓
+                        </div>
+
+                        <p>Submitted</p>
+
+                    </div>
+
+
+                    <!-- Second Stage: Accepted / Rejected -->
+
+                    <div class="progress-step">
+
+                        <div class="progress-circle decision-circle"
+                             id="decisionCircle">
+                            ↻
+                        </div>
+
+                        <p id="decisionText">
+                            In Progress
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+
+
+    <!-- =========================
+         JAVASCRIPT
+    ========================== -->
+
+    <script>
+
+
+// 1. HEADER SCROLL EFFECT
+
+const header = document.getElementById("header");
+let lastScroll = window.scrollY;
+
+window.addEventListener("scroll", () => {
+    const currentScroll = window.scrollY;
+
+    if (currentScroll <= 10) {
+        header.classList.remove("hide");
+    } else if (currentScroll > lastScroll + 5) {
+        header.classList.add("hide");
+    } else if (currentScroll < lastScroll - 5) {
+        header.classList.remove("hide");
+    }
+
+    lastScroll = currentScroll;
+}, { passive: true });
+
+
+// 2. DYNAMIC INVENTOR FIELDS
+
+const patentForm = document.getElementById("patent-form");
+
+const inventorContainer =
+    document.getElementById("inventor-container");
+
+const addInventorBtn =
+    document.getElementById("addInventor");
+
+function updateInventorNumbers() {
+    const inventorInputs = inventorContainer.querySelectorAll(
+        'input[name="inventors[]"]'
+    );
+
+    inventorInputs.forEach((input, index) => {
+        input.placeholder = `Enter Inventor ${index + 1}`;
+    });
+}
+
+addInventorBtn.addEventListener("click", () => {
+    const inventorDiv = document.createElement("div");
+    inventorDiv.className = "inventor-input";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.name = "inventors[]";
+    input.placeholder = "Enter Inventor";
+    input.required = true;
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-inventor-btn";
+    removeButton.textContent = "Remove";
+
+    inventorDiv.appendChild(input);
+    inventorDiv.appendChild(removeButton);
+
+    inventorContainer.appendChild(inventorDiv);
+
+    updateInventorNumbers();
+});
+
+inventorContainer.addEventListener("click", (event) => {
+    if (event.target.classList.contains("remove-inventor-btn")) {
+        const inventorDiv = event.target.closest(".inventor-input");
+
+        // Keep at least one inventor field
+        if (inventorContainer.querySelectorAll(".inventor-input").length > 1) {
+            inventorDiv.remove();
+            updateInventorNumbers();
+        } else {
+            alert("At least one inventor is required.");
+        }
+    }
+});
+
+
+// 3. PATENT STATUS TRACKER
+
+const statusButtons = patentForm.querySelectorAll(
+    'input[name="status"]'
+);
+
+const trackingContainer = document.getElementById("trackingContainer");
+const decisionCircle = document.getElementById("decisionCircle");
+const decisionText = document.getElementById("decisionText");
+
+function updatePatentStatus(status) {
+    trackingContainer.classList.remove(
+        "accepted",
+        "rejected",
+        "in-progress"
+    );
+
+    if (status === "Accepted") {
+        trackingContainer.classList.add("accepted");
+        decisionCircle.textContent = "✓";
+        decisionText.textContent = "Accepted";
+    } else {
+        trackingContainer.classList.add("in-progress");
+        decisionCircle.textContent = "↻";
+        decisionText.textContent = "In Progress";
+    }
+}
+
+statusButtons.forEach(button => {
+    button.addEventListener("change", () => {
+        if (button.checked) {
+            updatePatentStatus(button.value);
+        }
+    });
+});
+
+
+// 4. PATENT API INTEGRATION (CREATE OR EDIT SUBMITTED RECORD)
+
+const recordId = new URLSearchParams(window.location.search).get("id");
+const submitBtn = patentForm.querySelector('button[type="submit"]');
+
+(function initNavRole() {
+    try {
+        const user = JSON.parse(sessionStorage.getItem("user") || "null");
+        if (user && user.role === "admin") {
+            const allReportsLink = document.getElementById("allReportsLink");
+            const manageStaffLink = document.getElementById("manageStaffLink");
+            if (allReportsLink) allReportsLink.hidden = false;
+            if (manageStaffLink) manageStaffLink.hidden = false;
+        }
+    } catch {}
+})();
+
+async function loadRecordForEdit() {
+    if (!recordId) return;
+
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+        window.location.replace("/staff-rnd-management-system/frontend/Login/R&D_Login_page.html");
+        return;
+    }
+
+    const response = await fetch("http://localhost:3000/api/staff/research", {
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Unable to load record.");
+
+    const record = (data.records || []).find(r => r._id === recordId);
+    if (!record) throw new Error("Research record not found.");
+    if (record.category !== "Patent") throw new Error("Invalid category for this page.");
+
+    if (record.status === "Accepted") {
+        window.location.replace(`/staff-rnd-management-system/frontend/publication_edit_pages/patent_publication_form.html?id=${encodeURIComponent(recordId)}`);
+        return;
+    }
+
+    const patentTitleInput = patentForm.elements.namedItem("patentTitle");
+    const academicYearInput = patentForm.elements.namedItem("academicYear");
+
+    patentTitleInput.value = record.title || "";
+    academicYearInput.value = record.academicYear || "";
+    [patentTitleInput, academicYearInput].forEach(el => {
+        el.readOnly = true;
+        el.classList.add("locked-field");
+    });
+
+    const inventors = record.details?.patent?.inventors || [""];
+    inventorContainer.innerHTML = "";
+    inventors.forEach((name, idx) => {
+        const div = document.createElement("div");
+        div.className = "inventor-input";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.name = "inventors[]";
+        inp.value = name;
+        inp.placeholder = `Enter Inventor ${idx + 1}`;
+        inp.readOnly = true;
+        inp.classList.add("locked-field");
+        div.appendChild(inp);
+        inventorContainer.appendChild(div);
+    });
+    addInventorBtn.style.display = "none";
+
+    if (submitBtn) submitBtn.textContent = "Update";
+    updatePatentStatus("In Progress");
+}
+
+loadRecordForEdit().catch(err => {
+    alert(err.message);
+});
+
+patentForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    try {
+        const token = sessionStorage.getItem("token");
+
+        if (!token) {
+            throw new Error("Please log in again.");
+        }
+
+        const selectedStatus = patentForm.querySelector(
+            'input[name="status"]:checked'
+        );
+
+        if (!selectedStatus) {
+            throw new Error("Please select a status.");
+        }
+
+        if (recordId) {
+            if (selectedStatus.value !== "Accepted") {
+                alert("Select Accepted to update the status of this Submitted record.");
+                return;
+            }
+
+            const response = await fetch(
+                `http://localhost:3000/api/staff/research/${encodeURIComponent(recordId)}/status`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ status: "Accepted" })
+                }
+            );
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to update status.");
+            }
+            alert("Status updated to Accepted.");
+            window.location.href = "/staff-rnd-management-system/frontend/homepage/overall_edit_page.html";
+            return;
+        }
+
+        const backendStatus =
+            selectedStatus.value === "In Progress"
+                ? "Submitted"
+                : selectedStatus.value;
+
+        const patentTitle =
+            patentForm.elements.namedItem("patentTitle").value.trim();
+
+        const academicYear =
+            patentForm.elements.namedItem("academicYear").value.trim();
+
+        const inventors = [
+            ...inventorContainer.querySelectorAll('input[name="inventors[]"]')
+        ]
+            .map(input => input.value.trim())
+            .filter(value => value !== "");
+
+        if (inventors.length === 0) {
+            throw new Error("Please enter at least one inventor.");
+        }
+
+        const response = await fetch(
+            "http://localhost:3000/api/staff/research",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    category: "Patent",
+                    title: patentTitle,
+                    academicYear,
+                    status: backendStatus,
+                    details: {
+                        patent: {
+                            inventors
+                        }
+                    }
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Patent submission failed.");
+        }
+
+        alert(data.message);
+        patentForm.reset();
+
+        // Restore one empty inventor field
+        inventorContainer.innerHTML = `
+            <div class="inventor-input">
+                <input
+                    type="text"
+                    name="inventors[]"
+                    placeholder="Enter Inventor 1"
+                    required
+                >
+            </div>
+        `;
+
+        updatePatentStatus("In Progress");
+
+    } catch (error) {
+        console.error("Patent submission error:", error);
+        alert(error.message);
+    }
+});
+
+    </script>
+</body>
+</html>

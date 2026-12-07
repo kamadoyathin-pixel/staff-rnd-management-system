@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Profile</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+            background: rgb(250, 229, 223);
+        }
+
+        /* FLOATING NAVBAR */
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(1150px, calc(100% - 40px));
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 18px;
+            padding: 9px 22px;
+            background: rgba(255, 255, 255, 0.96);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+            transition: top 0.3s ease, opacity 0.3s ease;
+        }
+
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .logo img {
+            display: block;
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-self: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .nav a {
+            padding: 9px 19px;
+            color: #222;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            border-radius: 30px;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            color: #ffffff;
+            background: rgb(235, 120, 84);
+        }
+
+        .profile a {
+            display: flex;
+            width: 40px;
+            height: 40px;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            background: rgb(235, 120, 84);
+            text-decoration: none;
+            border-radius: 50%;
+        }
+
+        /* MAIN CARD */
+        .page-shell {
+            width: min(860px, calc(100% - 36px));
+            margin: 120px auto 48px;
+        }
+
+        .profile-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: clamp(22px, 3vw, 36px);
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding-bottom: 18px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .card-header h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            color: #1e293b;
+        }
+
+        .card-header p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .logout-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .logout-btn:hover {
+            background: #b91c1c;
+        }
+
+        .status-msg {
+            display: none;
+            margin-bottom: 18px;
+            padding: 12px 15px;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .status-msg.show {
+            display: block;
+        }
+
+        .status-msg.error {
+            background: #fff1f0;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+        }
+
+        .status-msg.success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+
+        .photo-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 16px 18px;
+            margin-bottom: 24px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+        }
+
+        .photo-preview-wrap {
+            width: 112px;
+            height: 112px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #f2c3b3;
+            background: #fff7f3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .photo-preview-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .photo-preview-wrap img[hidden],
+        .photo-placeholder[hidden] {
+            display: none;
+        }
+
+        .photo-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #c27860;
+        }
+
+        .photo-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+            flex: 1 1 220px;
+        }
+
+        .photo-controls h3 {
+            margin: 0;
+            font-size: 15px;
+            color: #1e293b;
+        }
+
+        .photo-controls p {
+            margin: 0;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .photo-upload-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .photo-upload-row input[type="file"] {
+            font-size: 13px;
+            max-width: 240px;
+        }
+
+        .upload-photo-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .upload-photo-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .upload-photo-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px 22px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field label {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #475569;
+        }
+
+        .field input {
+            width: 100%;
+            height: 44px;
+            padding: 0 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #1e293b;
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .field input:focus {
+            border-color: rgb(235, 120, 84);
+            box-shadow: 0 0 0 3px rgba(235, 120, 84, 0.14);
+        }
+
+        .field input[readonly] {
+            background: #f1f5f9;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 26px;
+        }
+
+        .save-btn {
+            padding: 11px 24px;
+            border: none;
+            border-radius: 8px;
+            background: rgb(235, 120, 84);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .save-btn:hover {
+            background: rgb(215, 95, 58);
+        }
+
+        .save-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 640px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .page-shell {
+                margin-top: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header" id="header">
+        <div class="logo">
+            <a href="home.html">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        <nav class="nav">
+            <a href="home.html">Home</a>
+            <a href="reports.html">Reports</a>
+            <a href="all_research_reports.html" id="allReportsLink" hidden>All Research Reports</a>
+            <a href="staff_management.html" id="manageStaffLink" hidden>Manage Staff</a>
+        </nav>
+
+        <div class="profile">
+            <a href="profile.html" aria-label="Profile">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                </svg>
+            </a>
+        </div>
+    </header>
+
+    <main class="page-shell">
+        <section class="profile-card">
+            <div class="card-header">
+                <div>
+                    <h1>My Profile</h1>
+                    <p>View your account details and update your designation, qualification, or experience.</p>
+                </div>
+                <button type="button" class="logout-btn" id="logoutBtn">Logout</button>
+            </div>
+
+            <div id="statusMsg" class="status-msg" role="alert"></div>
+
+            <div class="photo-section">
+                <div class="photo-preview-wrap">
+                    <img id="profilePhotoPreview" alt="Profile photo" hidden>
+                    <div id="profilePhotoPlaceholder" class="photo-placeholder" aria-hidden="true">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="4"/>
+                            <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="photo-controls">
+                    <h3>Profile Photo</h3>
+                    <p>Upload a JPG, PNG, or WebP image (max 5 MB). Visible on your home dashboard.</p>
+                    <div class="photo-upload-row">
+                        <input id="photoInput" type="file" accept=".jpg,.jpeg,.png,.webp">
+                        <button type="button" class="upload-photo-btn" id="uploadPhotoBtn">Upload Photo</button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="profileForm">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="facultyId">Faculty ID</label>
+                        <input id="facultyId" type="text" readonly>
+                    </div>
+
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" type="text" readonly>
+                    </div>
+
+                    <div class="field">
+                        <label for="fullName">Full Name</label>
+                        <input id="fullName" type="text" readonly>
+                    </div>
+
+                    <div class="field">
+                        <label for="department">Department</label>
+                        <input id="department" type="text" readonly>
+                    </div>
+
+                    <div class="field">
+                        <label for="designation">Designation (Editable)</label>
+                        <input id="designation" name="designation" type="text" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="qualification">Qualification (Editable)</label>
+                        <input id="qualification" name="qualification" type="text" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="experience">Experience in Years (Editable)</label>
+                        <input id="experience" name="experience" type="number" min="0" step="0.5" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="role">Role</label>
+                        <input id="role" type="text" readonly>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="save-btn" id="saveBtn">Save Changes</button>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        const API_BASE = "http://localhost:3000/api";
+        const loginPage = "/staff-rnd-management-system/frontend/Login/R&D_Login_page.html";
+
+        const token = sessionStorage.getItem("token");
+        let user = null;
+        try {
+            user = JSON.parse(sessionStorage.getItem("user") || "null");
+        } catch {
+            user = null;
+        }
+
+        if (!token || !user || !["admin", "staff"].includes(user.role)) {
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
+            window.location.replace(loginPage);
+        }
+
+        if (user && user.role === "admin") {
+            const allReportsLink = document.getElementById("allReportsLink");
+            const manageStaffLink = document.getElementById("manageStaffLink");
+            if (allReportsLink) allReportsLink.hidden = false;
+            if (manageStaffLink) manageStaffLink.hidden = false;
+        }
+
+        const header = document.getElementById("header");
+        let lastScroll = window.scrollY;
+        window.addEventListener("scroll", () => {
+            const currentScroll = window.scrollY;
+            if (currentScroll <= 10) header.classList.remove("hide");
+            else if (currentScroll > lastScroll + 5) header.classList.add("hide");
+            else if (currentScroll < lastScroll - 5) header.classList.remove("hide");
+            lastScroll = currentScroll;
+        }, { passive: true });
+
+        const statusMsg = document.getElementById("statusMsg");
+        const profileForm = document.getElementById("profileForm");
+        const saveBtn = document.getElementById("saveBtn");
+        const photoInput = document.getElementById("photoInput");
+        const uploadPhotoBtn = document.getElementById("uploadPhotoBtn");
+        const profilePhotoPreview = document.getElementById("profilePhotoPreview");
+        const profilePhotoPlaceholder = document.getElementById("profilePhotoPlaceholder");
+
+        function showMessage(msg, type) {
+            statusMsg.textContent = msg;
+            statusMsg.className = "status-msg show " + type;
+        }
+
+        async function loadProfilePhoto() {
+            try {
+                const res = await fetch(`${API_BASE}/staff/profile/photo`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!res.ok) return;
+                const blob = await res.blob();
+                profilePhotoPreview.src = URL.createObjectURL(blob);
+                profilePhotoPreview.hidden = false;
+                profilePhotoPlaceholder.hidden = true;
+            } catch {}
+        }
+
+        uploadPhotoBtn.addEventListener("click", async () => {
+            statusMsg.className = "status-msg";
+            const file = photoInput.files[0];
+            if (!file) {
+                showMessage("Please select an image file first.", "error");
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                showMessage("Profile photo must not exceed 5 MB.", "error");
+                return;
+            }
+
+            uploadPhotoBtn.disabled = true;
+            uploadPhotoBtn.textContent = "Uploading...";
+
+            try {
+                const formData = new FormData();
+                formData.append("photo", file);
+
+                const res = await fetch(`${API_BASE}/staff/profile/photo`, {
+                    method: "POST",
+                    headers: { "Authorization": `Bearer ${token}` },
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || "Unable to upload profile photo.");
+
+                photoInput.value = "";
+                await loadProfilePhoto();
+                showMessage("Profile photo updated successfully.", "success");
+            } catch (err) {
+                showMessage(err.message, "error");
+            } finally {
+                uploadPhotoBtn.disabled = false;
+                uploadPhotoBtn.textContent = "Upload Photo";
+            }
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
+            window.location.replace(loginPage);
+        });
+
+        async function loadProfile() {
+            try {
+                const res = await fetch(`${API_BASE}/staff/profile`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (res.status === 401 || res.status === 403) {
+                    sessionStorage.removeItem("token");
+                    sessionStorage.removeItem("user");
+                    window.location.replace(loginPage);
+                    return;
+                }
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || "Unable to load profile.");
+
+                const p = data.profile;
+                document.getElementById("facultyId").value = p.facultyId || "";
+                document.getElementById("email").value = p.email || "";
+                document.getElementById("fullName").value = p.fullName || "";
+                document.getElementById("department").value = p.department || "";
+                document.getElementById("designation").value = p.designation || "";
+                document.getElementById("qualification").value = p.qualification || "";
+                document.getElementById("experience").value = p.experience ?? "";
+                document.getElementById("role").value = (p.role || "").toUpperCase();
+
+                if (p.hasProfilePhoto) {
+                    await loadProfilePhoto();
+                }
+            } catch (err) {
+                showMessage(err.message, "error");
+            }
+        }
+
+        profileForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            statusMsg.className = "status-msg";
+
+            const designation = document.getElementById("designation").value.trim();
+            const qualification = document.getElementById("qualification").value.trim();
+            const experience = Number(document.getElementById("experience").value);
+
+            if (!designation || !qualification || !Number.isFinite(experience) || experience < 0) {
+                showMessage("Please enter valid designation, qualification, and non-negative experience.", "error");
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Saving...";
+
+            try {
+                const res = await fetch(`${API_BASE}/staff/profile`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ designation, qualification, experience })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || "Unable to update profile.");
+
+                showMessage("Profile updated successfully.", "success");
+            } catch (err) {
+                showMessage(err.message, "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = "Save Changes";
+            }
+        });
+
+        loadProfile();
+    </script>
+</body>
+</html>
