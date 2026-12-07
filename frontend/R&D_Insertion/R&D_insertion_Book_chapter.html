@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>R&D Book Insertion Page</title>
+    <title>R&D Book Chapter Insertion Page</title>
 
     <style>
 
@@ -128,11 +128,11 @@
         ========================== */
 
         #book-form {
-            margin-top: 100px;
+            margin-top: 120px;
         }
 
         .page-layout {
-            width: 92%;
+            width: 90%;
             max-width: 1250px;
             margin: 30px auto;
 
@@ -154,7 +154,7 @@
 
             background-color: white;
             border: 1px solid #ccc;
-            border-radius: 10px;
+            border-radius: 20px;
 
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
         }
@@ -193,6 +193,12 @@
         .form-group input[type="text"]:focus {
             border-color: rgb(235, 120, 84);
             box-shadow: 0 0 5px rgba(235, 120, 84, 0.2);
+        }
+
+        .locked-field {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+            cursor: not-allowed;
         }
 
         .form-group input[type="file"] {
@@ -488,7 +494,7 @@
                 gap: 20px;
             }
 
-            .Book-information {
+            .book-information {
                 padding: 20px;
             }
 
@@ -501,7 +507,7 @@
                 gap: 20px;
             }
 
-            .Book-information h2 {
+            .book-information h2 {
                 font-size: 22px;
             }
 
@@ -560,19 +566,21 @@
     <header class="header" id="header">
 
         <div class="logo">
-            <a href="home.html">
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">
                 <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
             </a>
         </div>
 
         <nav class="nav">
-            <a href="home.html">Home</a>
-            <a href="#">Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/home.html">Home</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/reports.html">Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/all_research_reports.html" id="allReportsLink" hidden>All Research Reports</a>
+            <a href="/staff-rnd-management-system/frontend/homepage/staff_management.html" id="manageStaffLink" hidden>Manage Staff</a>
         </nav>
 
         <div class="profile">
 
-            <a href="profile.html" aria-label="Profile">
+            <a href="/staff-rnd-management-system/frontend/homepage/profile.html" aria-label="Profile">
 
                 <svg width="24" height="24" viewBox="0 0 24 24"
                     fill="none" stroke="currentColor"
@@ -607,7 +615,7 @@
 
             <div class="book-information">
 
-                <h2>Book Information</h2>
+                <h2>Book Chapter Information</h2>
 
 
                 <!-- Book Name -->
@@ -615,14 +623,14 @@
                 <div class="form-group">
 
                     <label for="bookName">
-                        Book Name
+                        Title of the Book
                     </label>
 
                     <input
                         type="text"
                         id="bookName"
                         name="bookName"
-                        placeholder="Enter Book Name"
+                        placeholder="Enter Title of the Book"
                         required
                     >
 
@@ -634,38 +642,31 @@
                 <div class="form-group">
 
                     <label for="bookTitle">
-                        Book Title
+                         Title of the Chapter
                     </label>
 
                     <input
                         type="text"
                         id="bookTitle"
                         name="bookTitle"
-                        placeholder="Enter Title of Book"
+                        placeholder="Enter Title of the Chapter"
                         required
                     >
 
                 </div>
 
-
-                <!-- Book Image -->
 
                 <div class="form-group">
-
-                    <label for="bookImage">
-                        Book Image
-                    </label>
+                    <label for="academicYear">Academic Year</label>
 
                     <input
-                        type="file"
-                        id="bookImage"
-                        name="bookImage"
-                        accept=".jpg, .jpeg, .png"
+                        type="text"
+                        id="academicYear"
+                        name="academicYear"
+                        placeholder="Example: 2026-2027"
                         required
                     >
-
                 </div>
-
 
                 <!-- Book Status -->
 
@@ -688,17 +689,6 @@
                         </label>
 
 
-                        <label>
-
-                            <input
-                                type="radio"
-                                name="status"
-                                value="Rejected"
-                            >
-
-                            Rejected
-
-                        </label>
 
 
                         <label>
@@ -718,6 +708,7 @@
 
                 </div>
 
+                
 
                 <!-- Submit Button -->
 
@@ -799,135 +790,206 @@
     <script>
 
 
-        /* =========================
-           1. HEADER SCROLL EFFECT
-        ========================== */
 
-        const header = document.getElementById("header");
+       
+const header = document.getElementById("header");
 
-        let lastScroll = window.scrollY;
+let lastScroll = window.scrollY;
 
-        window.addEventListener("scroll", () => {
+window.addEventListener("scroll", () => {
+    const currentScroll = window.scrollY;
 
-            const currentScroll = window.scrollY;
+    if (currentScroll <= 10) {
+        header.classList.remove("hide");
+    } else if (currentScroll > lastScroll + 5) {
+        header.classList.add("hide");
+    } else if (currentScroll < lastScroll - 5) {
+        header.classList.remove("hide");
+    }
 
-            if (currentScroll <= 10) {
+    lastScroll = currentScroll;
+}, { passive: true });
 
-                header.classList.remove("hide");
+// 2. BOOK CHAPTER STATUS TRACKER & API INTEGRATION
 
-            }
+const bookForm = document.getElementById("book-form");
+const statusButtons = bookForm.querySelectorAll('input[name="status"]');
+const trackingContainer = document.getElementById("trackingContainer");
+const decisionCircle = document.getElementById("decisionCircle");
+const decisionText = document.getElementById("decisionText");
 
-            else if (currentScroll > lastScroll + 5) {
+function updateBookStatus(status) {
+    trackingContainer.classList.remove("accepted", "rejected", "in-progress");
+    if (status === "Accepted") {
+        trackingContainer.classList.add("accepted");
+        decisionCircle.textContent = "✓";
+        decisionText.textContent = "Accepted";
+    } else {
+        trackingContainer.classList.add("in-progress");
+        decisionCircle.textContent = "2";
+        decisionText.textContent = "In Progress";
+    }
+}
 
-                header.classList.add("hide");
+statusButtons.forEach(button => {
+    button.addEventListener("change", () => {
+        if (button.checked) {
+            updateBookStatus(button.value);
+        }
+    });
+});
 
-            }
+const recordId = new URLSearchParams(window.location.search).get("id");
+const submitBtn = bookForm.querySelector('button[type="submit"]');
 
-            else if (currentScroll < lastScroll - 5) {
+(function initNavRole() {
+    try {
+        const user = JSON.parse(sessionStorage.getItem("user") || "null");
+        if (user && user.role === "admin") {
+            const allReportsLink = document.getElementById("allReportsLink");
+            const manageStaffLink = document.getElementById("manageStaffLink");
+            if (allReportsLink) allReportsLink.hidden = false;
+            if (manageStaffLink) manageStaffLink.hidden = false;
+        }
+    } catch {}
+})();
 
-                header.classList.remove("hide");
+async function loadRecordForEdit() {
+    if (!recordId) return;
 
-            }
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+        window.location.replace("/staff-rnd-management-system/frontend/Login/R&D_Login_page.html");
+        return;
+    }
 
-            lastScroll = currentScroll;
-        }, { passive: true });
+    const response = await fetch("http://localhost:3000/api/staff/research", {
+        headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Unable to load record.");
 
+    const record = (data.records || []).find(r => r._id === recordId);
+    if (!record) throw new Error("Research record not found.");
+    if (record.category !== "Book Chapter") throw new Error("Invalid category for this page.");
 
-        /* =========================
-           2. BOOK STATUS TRACKER
-        ========================== */
+    if (record.status === "Accepted") {
+        window.location.replace(`/staff-rnd-management-system/frontend/publication_edit_pages/book_chapter_publication_form.html?id=${encodeURIComponent(recordId)}`);
+        return;
+    }
 
-        // Get all radio buttons
-        const statusButtons = document.querySelectorAll(
-            'input[name="status"]'
-        );
+    const bookNameInput = bookForm.elements.namedItem("bookName");
+    const chapterTitleInput = bookForm.elements.namedItem("bookTitle");
+    const academicYearInput = bookForm.elements.namedItem("academicYear");
 
-        // Get tracking elements
-        const trackingContainer =
-            document.getElementById("trackingContainer");
+    bookNameInput.value = record.details?.bookChapter?.bookTitle || "";
+    chapterTitleInput.value = record.title || "";
+    academicYearInput.value = record.academicYear || "";
 
-        const decisionCircle =
-            document.getElementById("decisionCircle");
+    [bookNameInput, chapterTitleInput, academicYearInput].forEach(el => {
+        el.readOnly = true;
+        el.classList.add("locked-field");
+    });
 
-        const decisionText =
-            document.getElementById("decisionText");
+    if (submitBtn) submitBtn.textContent = "Update";
+    updateBookStatus("In Progress");
+}
 
-        // Function to update tracker
-        function updateBookStatus(status) {
+loadRecordForEdit().catch(err => {
+    alert(err.message);
+});
 
-            // Remove previous status classes
-            trackingContainer.classList.remove(
-                "accepted",
-                "rejected",
-                "in-progress"
-            );
+bookForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
-            // ACCEPTED STATUS
-            if (status === "Accepted") {
-                trackingContainer.classList.add("accepted");
-                decisionCircle.textContent = "✓";
-                decisionText.textContent = "Accepted";
-            }
+    try {
+        const token = sessionStorage.getItem("token");
 
-            // REJECTED STATUS
-            else if (status === "Rejected") {
-                trackingContainer.classList.add("rejected");
-                decisionCircle.textContent = "✕";
-                decisionText.textContent = "Rejected";
-            }
-
-            // IN PROGRESS STATUS
-            else {
-                trackingContainer.classList.add("in-progress");
-                decisionCircle.textContent = "2";
-                decisionText.textContent = "In Progress";
-            }
+        if (!token) {
+            throw new Error("Please log in again.");
         }
 
-        /* =========================
-           3. RADIO BUTTON EVENTS
-        ========================== */
-        statusButtons.forEach(function(button) {
-            button.addEventListener("change", function() {
-                if (this.checked) {
-
-                    updateBookStatus(this.value);
-
-                }
-            });
-        });
-
-        /* =========================
-           4. INITIAL STATUS
-        ========================== */
-        const selectedStatus = document.querySelector(
+        const selectedStatus = bookForm.querySelector(
             'input[name="status"]:checked'
         );
-        if (selectedStatus) {
-            updateBookStatus(selectedStatus.value);
+
+        if (!selectedStatus) {
+            throw new Error("Please select a status.");
         }
 
-        /* =========================
-           5. FILE SIZE LIMIT
-        ========================== */
-        const journalImage = document.getElementById("journalImage");
-
-        journalImage.addEventListener("change", function () {
-
-            const file = this.files[0];
-
-            if (file) {
-
-                const maxSize = 5 * 1024 * 1024; // 5 MB
-
-                if (file.size > maxSize) {
-                    alert("File size must not exceed 5 MB.");
-                    this.value = "";
-                }
-
+        if (recordId) {
+            if (selectedStatus.value !== "Accepted") {
+                alert("Select Accepted to update the status of this Submitted record.");
+                return;
             }
 
-        });
+            const response = await fetch(
+                `http://localhost:3000/api/staff/research/${encodeURIComponent(recordId)}/status`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ status: "Accepted" })
+                }
+            );
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to update status.");
+            }
+            alert("Status updated to Accepted.");
+            window.location.href = "/staff-rnd-management-system/frontend/homepage/overall_edit_page.html";
+            return;
+        }
+
+        const backendStatus =
+            selectedStatus.value === "In Progress"
+                ? "Submitted"
+                : selectedStatus.value;
+
+        const bookName = bookForm.elements.namedItem("bookName").value.trim();
+        const chapterTitle = bookForm.elements.namedItem("bookTitle").value.trim();
+        const academicYear = bookForm.elements.namedItem("academicYear").value.trim();
+
+        const response = await fetch(
+            "http://localhost:3000/api/staff/research",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    category: "Book Chapter",
+                    title: chapterTitle,
+                    academicYear,
+                    status: backendStatus,
+                    details: {
+                        bookChapter: {
+                            bookTitle: bookName
+                        }
+                    }
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Unable to submit research.");
+        }
+
+        alert(data.message);
+        bookForm.reset();
+        updateBookStatus("In Progress");
+
+    } catch (error) {
+        console.error("Book Chapter submission error:", error);
+        alert(error.message);
+    }
+});
+
     </script>
 </body>
 </html>

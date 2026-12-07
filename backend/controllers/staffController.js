@@ -5,6 +5,15 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const Staff = require("../models/Staff");
 
+const ResearchRecord = require("../models/ResearchRecord");
+
+const { Readable } = require("stream");
+
+const {
+    getResearchProofBucket,
+    getProfilePhotoBucket
+} = require("../config/database");
+
 const createStaff = async (req, res) => {
 
     let session;
@@ -137,7 +146,8 @@ const getMyProfile = async (req, res) => {
                 designation: staff.designation,
                 department: staff.department,
                 qualification: staff.qualification,
-                experience: staff.experience
+                experience: staff.experience,
+                hasProfilePhoto: Boolean(staff.profilePhoto)
             }
         });
 
@@ -251,7 +261,8 @@ const updateMyProfile = async (req, res) => {
             profile: {
                 designation: staff.designation,
                 qualification: staff.qualification,
-                experience: staff.experience
+                experience: staff.experience,
+                hasProfilePhoto: Boolean(staff.profilePhoto)
             }
         });
 
@@ -591,12 +602,1387 @@ const updateStaffStatus = async (req, res) => {
     }
 };
 
+
+const createResearchRecord = async (req, res) => {
+    console.log("CREATE RESEARCH CONTROLLER CALLED");
+    try {
+        const {
+            category,
+            title,
+            academicYear,
+            details,
+            status
+        } = req.body;
+         console.log("Received status from frontend:", status);
+        // Validate required fields
+        if (!category || !title || !academicYear || !details || !status) {
+            return res.status(400).json({
+                message: "Please provide all required research details"
+            });
+        }
+
+        // Only allow these two initial statuses
+        const allowedStatuses = ["Submitted", "Accepted"];
+
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                message: "Invalid initial research status"
+            });
+        }
+
+        // Find the logged-in staff member's profile
+        const staff = await Staff.findOne({
+            user: req.user._id
+        });
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        // Create the research record
+        const researchRecord = new ResearchRecord({
+            staff: staff._id,
+            category,
+            title,
+            academicYear,
+            status,
+            details,
+
+            // Record initial status history
+            statusHistory: [{
+                status,
+                changedBy: req.user._id
+            }]
+        });
+
+        await researchRecord.save();
+
+        return res.status(201).json({
+            message: "Research record created successfully",
+            researchRecord
+        });
+       
+
+    } catch (error) {
+        console.error("Research submission error:", error.message);
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            message: "Unable to create research record"
+        });
+    }
+};
+
+
+const getMyResearchRecords = async (req, res) => {
+    try {
+        // Find the logged-in staff member
+        const staff = await Staff.findOne({
+            user: req.user._id
+        });
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        // Retrieve only this staff member's research records
+        const records = await ResearchRecord.find({
+            staff: staff._id
+        })
+        .sort({ createdAt: -1 })
+        .select("-__v");
+
+        return res.status(200).json({
+            message: "Research records retrieved successfully",
+            totalRecords: records.length,
+            records
+        });
+
+    } catch (error) {
+        console.error("Research retrieval error:", error.message);
+
+        return res.status(500).json({
+            message: "Unable to retrieve research records"
+        });
+    }
+};
+
+
+
+const updateMyResearchStatus = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        // Both staff and admin can update their OWN research
+        if (!["staff", "admin"].includes(req.user.role)) {
+            return res.status(403).json({
+                message: "Access denied"
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid research record ID"
+            });
+        }
+
+        // Only allow the status field
+        const requestedFields = Object.keys(req.body);
+
+        if (
+            requestedFields.length !== 1 ||
+            requestedFields[0] !== "status"
+        ) {
+            return res.status(400).json({
+                message: "Only the status field can be updated"
+            });
+        }
+
+        // Find the logged-in user's Staff profile
+        const staff = await Staff.findOne({
+            user: req.user._id
+        });
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        // Ownership check: Admin and staff can update only their own record
+        const researchRecord = await ResearchRecord.findOne({
+            _id: id,
+            staff: staff._id
+        });
+
+        if (!researchRecord) {
+            return res.status(404).json({
+                message: "Research record not found"
+            });
+        }
+
+        const allowedNextStatus = {
+            Submitted: "Accepted",
+            Accepted: "Published",
+            Published: null
+        };
+
+        if (allowedNextStatus[researchRecord.status] !== status) {
+            return res.status(400).json({
+                message: `Invalid status transition from ${researchRecord.status} to ${status}`
+            });
+        }
+
+        // Proof is mandatory before publishing
+        if (status === "Published" && !researchRecord.proof) {
+            return res.status(400).json({
+                message: "Proof image is required before publishing"
+            });
+        }
+
+        researchRecord.status = status;
+
+        researchRecord.statusHistory.push({
+            status,
+            changedBy: req.user._id
+        });
+
+        await researchRecord.save();
+
+        return res.status(200).json({
+            message: "Research status updated successfully",
+            researchRecord
+        });
+
+    } catch (error) {
+        console.error("Research status update error:", error.message);
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            message: "Unable to update research status"
+        });
+    }
+};
+
+
+
+const updateMyResearchDetails = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Only the details field can be updated
+        if (
+            Object.keys(req.body).length !== 1 ||
+            !req.body.details ||
+            typeof req.body.details !== "object" ||
+            Array.isArray(req.body.details)
+        ) {
+            return res.status(400).json({
+                message: "Please provide valid research details"
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid research record ID"
+            });
+        }
+
+        // Map each category to its details object and allowed fields
+        const categoryFields = {
+            "Journal": {
+                key: "journal",
+                fields: [
+                    "journalName", "volume", "number", "doi",
+                    "publicationYear", "pageNumber", "issn",
+                    "indexing", "sdgGoals"
+                ]
+            },
+            "Conference": {
+                key: "conference",
+                fields: [
+                    "conferenceName", "volume", "number", "doi",
+                    "isbn", "publicationYear", "pageNumber",
+                    "indexing"
+                ]
+            },
+            "Book Publication": {
+                key: "book",
+                fields: [
+                    "isbnIssn", "publisher", "publicationYear"
+                ]
+            },
+            "Book Chapter": {
+                key: "bookChapter",
+                fields: [
+                    "bookTitle", "isbnIssn", "publisher",
+                    "publicationYear"
+                ]
+            },
+            "Patent": {
+                key: "patent",
+                fields: [
+                    "inventors", "applicationNumber", "filingDate",
+                    "publicationDate", "patentStatus"
+                ]
+            }
+        };
+
+        // Find the logged-in user's Staff profile
+        const staff = await Staff.findOne({
+            user: req.user._id
+        });
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        // Ownership check
+        const researchRecord = await ResearchRecord.findOne({
+            _id: id,
+            staff: staff._id
+        });
+
+        if (!researchRecord) {
+            return res.status(404).json({
+                message: "Research record not found"
+            });
+        }
+
+        // Remaining details can only be entered after acceptance
+        if (researchRecord.status !== "Accepted") {
+            return res.status(400).json({
+                message: "Research details can only be completed after acceptance"
+            });
+        }
+
+        const categoryConfig = categoryFields[researchRecord.category];
+
+        if (!categoryConfig) {
+            return res.status(400).json({
+                message: "Invalid research category"
+            });
+        }
+
+        const suppliedKeys = Object.keys(req.body.details);
+
+        // Only the correct category's details are accepted
+        if (
+            suppliedKeys.length !== 1 ||
+            suppliedKeys[0] !== categoryConfig.key
+        ) {
+            return res.status(400).json({
+                message: "Details do not match the research category"
+            });
+        }
+
+        const incomingDetails =
+            req.body.details[categoryConfig.key];
+
+        if (
+            !incomingDetails ||
+            typeof incomingDetails !== "object" ||
+            Array.isArray(incomingDetails)
+        ) {
+            return res.status(400).json({
+                message: "Invalid category details"
+            });
+        }
+
+        // Reject unexpected fields
+        const invalidFields = Object.keys(incomingDetails).filter(
+            field => !categoryConfig.fields.includes(field)
+        );
+
+        if (invalidFields.length > 0) {
+            return res.status(400).json({
+                message: "Invalid research detail fields",
+                invalidFields
+            });
+        }
+
+        // Merge with initial details instead of replacing them
+        const existingDetails =
+            researchRecord.details[categoryConfig.key]?.toObject?.() || {};
+
+        researchRecord.set(
+            `details.${categoryConfig.key}`,
+            {
+                ...existingDetails,
+                ...incomingDetails
+            }
+        );
+
+        await researchRecord.save();
+
+        return res.status(200).json({
+            message: "Research details updated successfully",
+            researchRecord
+        });
+
+    } catch (error) {
+        console.error(
+            "Research details update error:",
+            error.message
+        );
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            message: "Unable to update research details"
+        });
+    }
+};
+
+
+
+const uploadResearchProof = async (req, res) => {
+    let uploadedFileId = null;
+
+    try {
+        const { id } = req.params;
+
+        // Staff and admin can upload proof for their OWN records
+        if (!["staff", "admin"].includes(req.user.role)) {
+            return res.status(403).json({
+                message: "Access denied"
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid research record ID"
+            });
+        }
+
+        if (!req.file) {
+            return res.status(400).json({
+                message: "Proof file is required"
+            });
+        }
+
+        const staff = await Staff.findOne({
+            user: req.user._id
+        });
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        // Strict ownership check
+        const researchRecord = await ResearchRecord.findOne({
+            _id: id,
+            staff: staff._id
+        });
+
+        if (!researchRecord) {
+            return res.status(404).json({
+                message: "Research record not found"
+            });
+        }
+
+        if (researchRecord.status !== "Accepted") {
+            return res.status(400).json({
+                message: "Proof can only be uploaded for accepted research records"
+            });
+        }
+
+        if (researchRecord.proof) {
+            return res.status(400).json({
+                message: "Proof has already been uploaded"
+            });
+        }
+
+        const bucket = getResearchProofBucket();
+
+        const uploadStream = bucket.openUploadStream(
+            `proof-${researchRecord._id}-${Date.now()}`,
+            {
+                contentType: req.file.mimetype,
+                metadata: {
+                    researchRecordId: researchRecord._id.toString(),
+                    staffId: staff._id.toString()
+                }
+            }
+        );
+
+        uploadedFileId = uploadStream.id;
+
+        await new Promise((resolve, reject) => {
+            uploadStream.once("finish", resolve);
+            uploadStream.once("error", reject);
+
+            Readable.from([req.file.buffer]).pipe(uploadStream);
+        });
+
+        researchRecord.proof = {
+            storageKey: uploadedFileId.toString(),
+            originalName: req.file.originalname,
+            mimeType: req.file.mimetype,
+            size: req.file.size
+        };
+
+        await researchRecord.save();
+
+        return res.status(200).json({
+            message: "Research proof uploaded successfully",
+            proof: researchRecord.proof
+        });
+
+    } catch (error) {
+
+        // Clean up GridFS file if saving the record fails
+        if (uploadedFileId) {
+            try {
+                const bucket = getResearchProofBucket();
+                await bucket.delete(uploadedFileId);
+            } catch (cleanupError) {
+                console.error(
+                    "GridFS cleanup error:",
+                    cleanupError.message
+                );
+            }
+        }
+
+        console.error("Research proof upload error:", error.message);
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            message: "Unable to upload research proof"
+        });
+    }
+};
+
+
+const getResearchProof = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // 1. Only staff and admin can retrieve research proof
+        if (
+            req.user.role !== "staff" &&
+            req.user.role !== "admin"
+        ) {
+            return res.status(403).json({
+                message: "Access denied"
+            });
+        }
+
+        // 2. Validate research record ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid research record ID"
+            });
+        }
+
+        // 3. Find the research record
+        const researchRecord = await ResearchRecord.findById(id)
+            .select("staff proof");
+
+        if (!researchRecord) {
+            return res.status(404).json({
+                message: "Research record not found"
+            });
+        }
+
+        // 4. Staff can access only their own research proof
+        if (req.user.role === "staff") {
+            const staff = await Staff.findOne({
+                user: req.user._id
+            });
+
+            if (!staff) {
+                return res.status(404).json({
+                    message: "Staff profile not found"
+                });
+            }
+
+            if (!researchRecord.staff.equals(staff._id)) {
+                return res.status(404).json({
+                    message: "Research record not found"
+                });
+            }
+        }
+
+        // 5. Check whether proof exists
+        if (!researchRecord.proof) {
+            return res.status(404).json({
+                message: "Research proof not found"
+            });
+        }
+
+        // 6. Validate the stored GridFS file ID
+        const storageKey = researchRecord.proof.storageKey;
+
+        if (!mongoose.Types.ObjectId.isValid(storageKey)) {
+            return res.status(500).json({
+                message: "Invalid proof storage reference"
+            });
+        }
+
+        const fileId = new mongoose.Types.ObjectId(storageKey);
+
+        // 7. Get the GridFS bucket
+        const bucket = getResearchProofBucket();
+
+        // 8. Check whether the file exists in GridFS
+        const files = await bucket.find({
+            _id: fileId
+        }).limit(1).toArray();
+
+        if (files.length === 0) {
+            return res.status(404).json({
+                message: "Proof file not found in storage"
+            });
+        }
+
+        const file = files[0];
+
+        // 9. Set secure response headers
+        res.set({
+            "Content-Type": researchRecord.proof.mimeType,
+            "Content-Length": file.length,
+            "Content-Disposition":
+                `inline; filename*=UTF-8''${encodeURIComponent(
+                    researchRecord.proof.originalName
+                )}`,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store"
+        });
+
+        // 10. Stream the file from GridFS to the client
+        const downloadStream = bucket.openDownloadStream(fileId);
+
+        downloadStream.on("error", (error) => {
+            console.error("GridFS download error:", error.message);
+
+            if (!res.headersSent) {
+                res.status(404).json({
+                    message: "Unable to retrieve proof file"
+                });
+            } else {
+                res.destroy(error);
+            }
+        });
+
+        downloadStream.pipe(res);
+
+    } catch (error) {
+        console.error(
+            "Research proof retrieval error:",
+            error.message
+        );
+
+        if (!res.headersSent) {
+            return res.status(500).json({
+                message: "Unable to retrieve research proof"
+            });
+        }
+    }
+};
+
+const getAllResearchRecords = async (req, res) => {
+    try {
+
+        const { category, department, academicYear, status } = req.query;
+
+        const normalizedDepartment = department?.trim();
+        // Validate academic year
+        if (
+            academicYear &&
+            !/^\d{4}-\d{4}$/.test(academicYear)
+        ) {
+            return res.status(400).json({
+                message: "Invalid academic year format. Use YYYY-YYYY"
+            });
+        }
+        // Allowed research statuses
+        const allowedStatuses = [
+            "Submitted",
+            "Accepted",
+            "Published"
+        ];
+
+        // Validate status
+        if (status && !allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                message: "Invalid research status"
+            });
+        }
+        const allowedCategories = [
+            "Journal",
+            "Conference",
+            "Book Publication",
+            "Book Chapter",
+            "Patent"
+        ];
+
+        // Validate category
+        if (category && !allowedCategories.includes(category)) {
+            return res.status(400).json({
+                message: "Invalid research category"
+            });
+        }
+
+        // Retrieve research records with optional category filter
+        const pipeline = [];
+
+        // Filter by category if provided
+        if (category) {
+            pipeline.push({
+                $match: { category }
+            });
+        }
+
+        // Filter by academic year if provided
+        if (academicYear) {
+            pipeline.push({
+                $match: { academicYear }
+            });
+        }
+
+        // Filter by status if provided
+        if (status) {
+            pipeline.push({
+                $match: { status }
+            });
+        }
+
+        // Connect ResearchRecord with Staff
+        pipeline.push(
+            {
+                $lookup: {
+                    from: Staff.collection.name,
+                    localField: "staff",
+                    foreignField: "_id",
+                    as: "staff"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$staff",
+                    preserveNullAndEmptyArrays: true
+                }
+            }
+        );
+
+        // Filter by department if provided
+        if (normalizedDepartment) {
+            pipeline.push({
+                $match: {
+                    "staff.department": normalizedDepartment
+                }
+            });
+        }
+
+        // Retrieve linked User account information
+        pipeline.push(
+            {
+                $lookup: {
+                    from: User.collection.name,
+                    let: { userId: "$staff.user" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $eq: ["$_id", "$$userId"]
+                                }
+                            }
+                        },
+                        {
+                            $project: {
+                                facultyId: 1,
+                                email: 1
+                            }
+                        }
+                    ],
+                    as: "linkedUser"
+                }
+            },
+            {
+                $addFields: {
+                    "staff.user": {
+                        $arrayElemAt: ["$linkedUser", 0]
+                    }
+                }
+            },
+            {
+                $project: {
+                    __v: 0,
+                    linkedUser: 0
+                }
+            },
+            {
+                $sort: {
+                    createdAt: -1
+                }
+            }
+        );
+
+const records = await ResearchRecord.aggregate(pipeline);
+
+        return res.status(200).json({
+            message: "All research records retrieved successfully",
+            totalRecords: records.length,
+            records
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Admin research retrieval error:",
+            error.message
+        );
+
+        return res.status(500).json({
+            message: "Unable to retrieve research records"
+        });
+    }
+};
+
+const getResearchRecordById = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Validate research record ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid research record ID"
+            });
+        }
+
+        // Retrieve individual research record
+        const record = await ResearchRecord.findById(id)
+            .select("-__v")
+            .populate({
+                path: "staff",
+                select: "fullName designation department user",
+                populate: {
+                    path: "user",
+                    select: "facultyId email"
+                }
+            });
+
+        // Check whether record exists
+        if (!record) {
+            return res.status(404).json({
+                message: "Research record not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Research record retrieved successfully",
+            record
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Individual research retrieval error:",
+            error.message
+        );
+
+        return res.status(500).json({
+            message: "Unable to retrieve research record"
+        });
+    }
+};
+
+
+
+// Validate common report filters
+const getReportFilters = (query) => {
+
+    const { academicYear, category, status } = query;
+
+    const allowedStatuses = [
+        "Submitted",
+        "Accepted",
+        "Published"
+    ];
+
+    const allowedCategories = [
+        "Journal",
+        "Conference",
+        "Book Publication",
+        "Book Chapter",
+        "Patent"
+    ];
+
+    if (
+        academicYear &&
+        !/^\d{4}-\d{4}$/.test(academicYear)
+    ) {
+        return {
+            error: "Invalid academic year format. Use YYYY-YYYY"
+        };
+    }
+
+    if (category && !allowedCategories.includes(category)) {
+        return { error: "Invalid research category" };
+    }
+
+    if (status && !allowedStatuses.includes(status)) {
+        return { error: "Invalid research status" };
+    }
+
+    return {
+        filter: {
+            status: status || "Published",
+            ...(academicYear && { academicYear }),
+            ...(category && { category })
+        }
+    };
+};
+
+
+// Retrieve records with staff details for reports
+const getReportRecords = async (filter) => {
+
+    const records = await ResearchRecord.find(filter)
+        .select("-__v -statusHistory")
+        .populate({
+            path: "staff",
+            select: "fullName designation department user",
+            populate: {
+                path: "user",
+                select: "facultyId"
+            }
+        })
+        .sort({ academicYear: -1, createdAt: -1 })
+        .lean();
+
+    // Return proof endpoint, not the internal GridFS storage ID
+    return records.map(record => {
+
+        const proofAvailable = Boolean(record.proof);
+
+        if (record.proof) {
+            delete record.proof.storageKey;
+        }
+
+        return {
+            ...record,
+            proofAvailable,
+            proofUrl: proofAvailable
+                ? `/api/staff/research/${record._id}/proof`
+                : null
+        };
+    });
+};
+
+
+// 1. Individual staff research report
+const getIndividualResearchReport = async (req, res) => {
+
+    try {
+
+        const { staffId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(staffId)) {
+            return res.status(400).json({
+                message: "Invalid staff ID"
+            });
+        }
+
+        const staff = await Staff.findById(staffId)
+            .select("-__v")
+            .populate("user", "facultyId");
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        const result = getReportFilters(req.query);
+
+        if (result.error) {
+            return res.status(400).json({
+                message: result.error
+            });
+        }
+
+        const records = await getReportRecords({
+            staff: staff._id,
+            ...result.filter
+        });
+
+        return res.status(200).json({
+            message: "Individual research report generated successfully",
+            reportType: "Individual",
+            generatedAt: new Date(),
+            staff,
+            totalRecords: records.length,
+            records
+        });
+
+    } catch (error) {
+
+        console.error("Individual report error:", error.message);
+
+        return res.status(500).json({
+            message: "Unable to generate individual research report"
+        });
+    }
+};
+
+
+// 2. Department-wise research report
+const getDepartmentResearchReport = async (req, res) => {
+
+    try {
+
+        const department = req.query.department?.trim();
+
+        if (!department) {
+            return res.status(400).json({
+                message: "Department is required"
+            });
+        }
+
+        const result = getReportFilters(req.query);
+
+        if (result.error) {
+            return res.status(400).json({
+                message: result.error
+            });
+        }
+
+        const staffList = await Staff.find({ department })
+            .select("fullName designation department user")
+            .populate("user", "facultyId")
+            .lean();
+
+        const staffIds = staffList.map(staff => staff._id);
+
+        const records = await getReportRecords({
+            staff: { $in: staffIds },
+            ...result.filter
+        });
+
+        // Group records under their respective staff members
+        const staffReports = staffList.map(staff => {
+
+            const staffRecords = records.filter(
+                record =>
+                    record.staff &&
+                    record.staff._id.toString() === staff._id.toString()
+            );
+
+            return {
+                staff,
+                totalRecords: staffRecords.length,
+                records: staffRecords
+            };
+        });
+
+        return res.status(200).json({
+            message: "Department research report generated successfully",
+            reportType: "Department-wise",
+            generatedAt: new Date(),
+            department,
+            totalStaff: staffList.length,
+            totalRecords: records.length,
+            staffReports
+        });
+
+    } catch (error) {
+
+        console.error("Department report error:", error.message);
+
+        return res.status(500).json({
+            message: "Unable to generate department research report"
+        });
+    }
+};
+
+
+// 3. Annual research report
+const getAnnualResearchReport = async (req, res) => {
+
+    try {
+
+        const result = getReportFilters(req.query);
+
+        if (result.error) {
+            return res.status(400).json({
+                message: result.error
+            });
+        }
+
+        const records = await getReportRecords(result.filter);
+
+        // Group records by academic year
+        const academicYears = {};
+
+        for (const record of records) {
+
+            const year = record.academicYear;
+
+            if (!academicYears[year]) {
+                academicYears[year] = {
+                    academicYear: year,
+                    totalRecords: 0,
+                    categoryCounts: {
+                        Journal: 0,
+                        Conference: 0,
+                        "Book Publication": 0,
+                        "Book Chapter": 0,
+                        Patent: 0
+                    },
+                    records: []
+                };
+            }
+
+            academicYears[year].totalRecords++;
+            academicYears[year].categoryCounts[record.category]++;
+            academicYears[year].records.push(record);
+        }
+
+        const annualReports = Object.values(academicYears)
+            .sort((a, b) =>
+                b.academicYear.localeCompare(a.academicYear)
+            );
+
+        return res.status(200).json({
+            message: "Annual research report generated successfully",
+            reportType: "Annual",
+            generatedAt: new Date(),
+            totalRecords: records.length,
+            totalAcademicYears: annualReports.length,
+            annualReports
+        });
+
+    } catch (error) {
+
+        console.error("Annual report error:", error.message);
+
+        return res.status(500).json({
+            message: "Unable to generate annual research report"
+        });
+    }
+};
+
+
+
+
+const deleteMyResearchRecord = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Both staff and admin can delete their OWN records
+        if (!["staff", "admin"].includes(req.user.role)) {
+            return res.status(403).json({
+                message: "Access denied"
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: "Invalid research record ID"
+            });
+        }
+
+        const staff = await Staff.findOne({
+            user: req.user._id
+        });
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        // Strict ownership check
+        const record = await ResearchRecord.findOne({
+            _id: id,
+            staff: staff._id
+        });
+
+        if (!record) {
+            return res.status(404).json({
+                message: "Research record not found"
+            });
+        }
+
+        const storageKey = record.proof?.storageKey;
+
+        await ResearchRecord.deleteOne({
+            _id: record._id
+        });
+
+        let proofCleanupWarning = null;
+
+        // Remove associated GridFS proof
+        if (storageKey) {
+            try {
+                if (!mongoose.Types.ObjectId.isValid(storageKey)) {
+                    throw new Error("Invalid proof storage reference");
+                }
+
+                const bucket = getResearchProofBucket();
+
+                await bucket.delete(
+                    new mongoose.Types.ObjectId(storageKey)
+                );
+
+            } catch (cleanupError) {
+                console.error(
+                    "Research proof cleanup error:",
+                    cleanupError.message
+                );
+
+                proofCleanupWarning =
+                    "Research record deleted, but its proof file could not be removed from storage";
+            }
+        }
+
+        return res.status(200).json({
+            message: "Research record deleted successfully",
+            proofCleanupWarning
+        });
+
+    } catch (error) {
+        console.error(
+            "Research deletion error:",
+            error.message
+        );
+
+        return res.status(500).json({
+            message: "Unable to delete research record"
+        });
+    }
+};
+
+
+
+const uploadMyProfilePhoto = async (req, res) => {
+    let uploadedFileId = null;
+
+    try {
+        if (!req.file) {
+            return res.status(400).json({
+                message: "Profile photo file is required"
+            });
+        }
+
+        const staff = await Staff.findOne({
+            user: req.user._id
+        });
+
+        if (!staff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        const bucket = getProfilePhotoBucket();
+        const previousKey = staff.profilePhoto?.storageKey;
+
+        const uploadStream = bucket.openUploadStream(
+            `avatar-${staff._id}-${Date.now()}`,
+            {
+                contentType: req.file.mimetype,
+                metadata: {
+                    staffId: staff._id.toString()
+                }
+            }
+        );
+
+        uploadedFileId = uploadStream.id;
+
+        await new Promise((resolve, reject) => {
+            uploadStream.once("finish", resolve);
+            uploadStream.once("error", reject);
+
+            Readable.from([req.file.buffer]).pipe(uploadStream);
+        });
+
+        staff.profilePhoto = {
+            storageKey: uploadedFileId.toString(),
+            originalName: req.file.originalname,
+            mimeType: req.file.mimetype,
+            size: req.file.size
+        };
+
+        await staff.save();
+
+        // Remove old profile photo from GridFS if replacing
+        if (previousKey && mongoose.Types.ObjectId.isValid(previousKey)) {
+            try {
+                await bucket.delete(new mongoose.Types.ObjectId(previousKey));
+            } catch (cleanupError) {
+                console.error("Old profile photo cleanup error:", cleanupError.message);
+            }
+        }
+
+        return res.status(200).json({
+            message: "Profile photo uploaded successfully",
+            hasProfilePhoto: true
+        });
+    } catch (error) {
+        if (uploadedFileId) {
+            try {
+                const bucket = getProfilePhotoBucket();
+                await bucket.delete(uploadedFileId);
+            } catch (cleanupError) {
+                console.error("Profile photo cleanup error:", cleanupError.message);
+            }
+        }
+
+        console.error("Profile photo upload error:", error.message);
+
+        return res.status(500).json({
+            message: "Unable to upload profile photo"
+        });
+    }
+};
+
+const getMyProfilePhoto = async (req, res) => {
+    try {
+        const staff = await Staff.findOne({
+            user: req.user._id
+        }).select("profilePhoto");
+
+        if (!staff || !staff.profilePhoto) {
+            return res.status(404).json({
+                message: "Profile photo not found"
+            });
+        }
+
+        const storageKey = staff.profilePhoto.storageKey;
+        if (!mongoose.Types.ObjectId.isValid(storageKey)) {
+            return res.status(500).json({
+                message: "Invalid profile photo storage reference"
+            });
+        }
+
+        const fileId = new mongoose.Types.ObjectId(storageKey);
+        const bucket = getProfilePhotoBucket();
+        const files = await bucket.find({ _id: fileId }).limit(1).toArray();
+
+        if (files.length === 0) {
+            return res.status(404).json({
+                message: "Profile photo not found in storage"
+            });
+        }
+
+        res.set({
+            "Content-Type": staff.profilePhoto.mimeType,
+            "Content-Length": files[0].length,
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store"
+        });
+
+        const downloadStream = bucket.openDownloadStream(fileId);
+        downloadStream.on("error", (error) => {
+            console.error("Profile photo stream error:", error.message);
+            if (!res.headersSent) {
+                res.status(404).json({ message: "Unable to retrieve profile photo" });
+            } else {
+                res.destroy(error);
+            }
+        });
+        downloadStream.pipe(res);
+    } catch (error) {
+        console.error("Profile photo retrieval error:", error.message);
+        if (!res.headersSent) {
+            return res.status(500).json({
+                message: "Unable to retrieve profile photo"
+            });
+        }
+    }
+};
+
 module.exports = {
     createStaff,
     getMyProfile,
     updateMyProfile,
+    uploadMyProfilePhoto,
+    getMyProfilePhoto,
     getAllStaff,
     getStaffById,
     adminUpdateStaff,
-    updateStaffStatus
+    updateStaffStatus,
+    createResearchRecord,
+    getMyResearchRecords,
+    updateMyResearchStatus,
+    updateMyResearchDetails,
+    uploadResearchProof,
+    getResearchProof,
+    getAllResearchRecords,
+    getResearchRecordById,
+    getIndividualResearchReport,
+    getDepartmentResearchReport,
+    getAnnualResearchReport,
+    deleteMyResearchRecord
 };

@@ -1,10 +1,29 @@
+
 require("dotenv").config();
-const staffRoutes = require("./routes/staffRoutes");
+
 const express = require("express");
+const cors = require("cors");
+
+const staffRoutes = require("./routes/staffRoutes");
 const connectDB = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 
 const app = express();
+
+console.log("RUNNING BACKEND DIRECTORY:", __dirname);
+console.log(
+    "LOADED STAFF CONTROLLER:",
+    require.resolve("./controllers/staffController")
+);
+// CORS configuration
+app.use(cors({
+    origin: [
+        "http://127.0.0.1:3001",
+        "http://localhost:3001"
+    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
 app.use(express.json());
 
@@ -12,7 +31,7 @@ app.get("/", (req, res) => {
     res.send("Server is working!");
 });
 
-// Authentication routes
+// API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/staff", staffRoutes);
 

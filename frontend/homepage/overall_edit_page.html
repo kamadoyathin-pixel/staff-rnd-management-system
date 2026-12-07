@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Research Records</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+            background: rgb(250, 229, 223);
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        /* FLOATING NAVBAR */
+        .header {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(1150px, calc(100% - 40px));
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 18px;
+            padding: 9px 22px;
+            background: rgba(255, 255, 255, 0.96);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+            transition: top 0.3s ease, opacity 0.3s ease;
+        }
+
+        .header.hide {
+            top: -120px;
+            opacity: 0;
+        }
+
+        .logo img {
+            display: block;
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+        }
+
+        .nav {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            justify-self: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: #222222;
+            padding: 9px 19px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            background: rgb(235, 120, 84);
+            color: #ffffff;
+        }
+
+        .profile {
+            justify-self: end;
+            display: flex;
+            align-items: center;
+        }
+
+        .profile a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            color: #222222;
+            text-decoration: none;
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        .profile a:hover {
+            background: rgb(235, 120, 84);
+            color: #ffffff;
+        }
+
+        /* PAGE STRUCTURE */
+        .page-container {
+            width: min(1050px, calc(100% - 40px));
+            margin: 120px auto 45px;
+        }
+
+        .page-heading {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .page-heading h1 {
+            margin: 0 0 8px;
+            font-size: clamp(25px, 3vw, 32px);
+            color: #1e293b;
+        }
+
+        .page-heading p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .heading-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            padding: 9px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 30px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .record-summary {
+            flex-shrink: 0;
+            padding: 9px 15px;
+            border: 1px solid #f2c3b3;
+            border-radius: 30px;
+            background: #fff7f3;
+            color: #a64c31;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .records-panel {
+            padding: 26px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+        }
+
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 22px;
+            padding-bottom: 17px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .panel-heading h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        .panel-heading p {
+            margin: 6px 0 0;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        /* CATEGORY LISTS */
+        .category-section {
+            padding: 20px 0 22px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .category-section:first-child {
+            padding-top: 0;
+        }
+
+        .category-section:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .category-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 13px;
+        }
+
+        .category-heading h3 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .category-count {
+            min-width: 28px;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #fff1eb;
+            color: #b45336;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .record-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .record-row {
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            padding: 12px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .record-row:hover {
+            border-color: #f1b39d;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .record-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .record-information {
+            min-width: 0;
+        }
+
+        .record-title {
+            margin: 0;
+            overflow-wrap: anywhere;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .record-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px 13px;
+            margin-top: 5px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-submitted {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .status-accepted {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .record-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-button {
+            min-width: 76px;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .edit-button {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .edit-button:hover {
+            background: #1d4ed8;
+        }
+
+        .delete-button {
+            background: #fff1f0;
+            border-color: #fbd5d2;
+            color: #c2413b;
+        }
+
+        .delete-button:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+        }
+
+        .empty-category {
+            margin: 0;
+            padding: 14px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 9px;
+            color: #64748b;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .page-message {
+            display: none;
+            margin: 0 0 16px;
+            padding: 12px 15px;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .page-message.show {
+            display: block;
+        }
+
+        .page-message.error {
+            background: #fff1f0;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+        }
+
+        .page-message.success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+
+        .loading-state {
+            padding: 35px 15px;
+            color: #64748b;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media (max-width: 700px) {
+            .header {
+                width: calc(100% - 24px);
+                top: 12px;
+                padding: 9px 14px;
+                gap: 8px;
+            }
+
+            .logo img {
+                width: 34px;
+                height: 34px;
+            }
+
+            .nav a {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+
+            .page-container {
+                width: calc(100% - 24px);
+                margin-top: 100px;
+            }
+
+            .records-panel {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .record-row {
+                grid-template-columns: 30px minmax(0, 1fr);
+                gap: 10px;
+                padding: 12px;
+            }
+
+            .record-actions {
+                grid-column: 2;
+                justify-content: flex-start;
+                padding-top: 2px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header" id="header">
+        <div class="logo">
+            <a href="home.html" aria-label="Go to home">
+                <img src="/staff-rnd-management-system/frontend/assets/kce_clg_logo.png" alt="KCE">
+            </a>
+        </div>
+
+        <nav class="nav" aria-label="Main navigation">
+            <a href="home.html">Home</a>
+            <a href="reports.html">Reports</a>
+            <a href="all_research_reports.html" id="allReportsLink" hidden>All Research Reports</a>
+            <a href="staff_management.html" id="manageStaffLink" hidden>Manage Staff</a>
+        </nav>
+
+        <div class="profile">
+            <a href="profile.html" aria-label="Profile">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"></path>
+                </svg>
+            </a>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <div class="page-heading">
+            <div>
+                <h1>Edit Research Records</h1>
+                <p>Manage your Submitted and Accepted research records. Edit a Submitted record to mark it Accepted, or Edit an Accepted record to complete publication details and upload proof.</p>
+            </div>
+            <div class="heading-controls">
+                <select id="categoryFilter" class="filter-select" aria-label="Filter by category">
+                    <option value="ALL">All Categories</option>
+                    <option value="Journal">Journal</option>
+                    <option value="Conference">Conference</option>
+                    <option value="Book Publication">Book Publication</option>
+                    <option value="Book Chapter">Book Chapter</option>
+                    <option value="Patent">Patent</option>
+                </select>
+                <div class="record-summary" id="recordSummary">0 Records</div>
+            </div>
+        </div>
+
+        <div id="pageMessage" class="page-message" role="status" aria-live="polite"></div>
+
+        <section class="records-panel" aria-labelledby="recordsTitle">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="recordsTitle">Pending &amp; Accepted Records</h2>
+                    <p>Choose a record to edit or remove it.</p>
+                </div>
+            </div>
+
+            <div id="categoryLists">
+                <div class="loading-state">Loading records from the database...</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_BASE = "http://localhost:3000/api";
+        const loginPage = "/staff-rnd-management-system/frontend/Login/R&D_Login_page.html";
+
+        const token = sessionStorage.getItem("token");
+        let user = null;
+        try {
+            user = JSON.parse(sessionStorage.getItem("user") || "null");
+        } catch {
+            user = null;
+        }
+
+        if (!token || !user || !["admin", "staff"].includes(user.role)) {
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
+            window.location.replace(loginPage);
+        }
+
+        if (user && user.role === "admin") {
+            const allReportsLink = document.getElementById("allReportsLink");
+            const manageStaffLink = document.getElementById("manageStaffLink");
+            if (allReportsLink) allReportsLink.hidden = false;
+            if (manageStaffLink) manageStaffLink.hidden = false;
+        }
+
+        const header = document.getElementById("header");
+        let lastScroll = window.scrollY;
+        window.addEventListener("scroll", () => {
+            const currentScroll = window.scrollY;
+            if (currentScroll <= 10) {
+                header.classList.remove("hide");
+            } else if (currentScroll > lastScroll + 5) {
+                header.classList.add("hide");
+            } else if (currentScroll < lastScroll - 5) {
+                header.classList.remove("hide");
+            }
+            lastScroll = currentScroll;
+        }, { passive: true });
+
+        const categories = [
+            {
+                key: "Journal",
+                label: "Journals",
+                insertionUrl: "/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_journal.html",
+                publicationUrl: "/staff-rnd-management-system/frontend/publication_edit_pages/journal_publication_form.html"
+            },
+            {
+                key: "Conference",
+                label: "Conferences",
+                insertionUrl: "/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_conference.html",
+                publicationUrl: "/staff-rnd-management-system/frontend/publication_edit_pages/conference_publication_form.html"
+            },
+            {
+                key: "Book Publication",
+                label: "Books",
+                insertionUrl: "/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_Book.html",
+                publicationUrl: "/staff-rnd-management-system/frontend/publication_edit_pages/book_publication_form.html"
+            },
+            {
+                key: "Book Chapter",
+                label: "Book Chapters",
+                insertionUrl: "/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_Book_chapter.html",
+                publicationUrl: "/staff-rnd-management-system/frontend/publication_edit_pages/book_chapter_publication_form.html"
+            },
+            {
+                key: "Patent",
+                label: "Patents",
+                insertionUrl: "/staff-rnd-management-system/frontend/R&D_Insertion/R&D_insertion_Patent.html",
+                publicationUrl: "/staff-rnd-management-system/frontend/publication_edit_pages/patent_publication_form.html"
+            }
+        ];
+
+        const categoryLists = document.getElementById("categoryLists");
+        const recordSummary = document.getElementById("recordSummary");
+        const pageMessage = document.getElementById("pageMessage");
+        const categoryFilter = document.getElementById("categoryFilter");
+
+        const initialCategory = new URLSearchParams(window.location.search).get("category");
+        if (initialCategory && categories.some(c => c.key === initialCategory)) {
+            categoryFilter.value = initialCategory;
+        }
+
+        let records = [];
+
+        function showMessage(message, type) {
+            pageMessage.textContent = message;
+            pageMessage.className = "page-message show " + type;
+        }
+
+        function clearMessage() {
+            pageMessage.textContent = "";
+            pageMessage.className = "page-message";
+        }
+
+        function createElement(tag, className, text) {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            if (text !== undefined && text !== null) element.textContent = String(text);
+            return element;
+        }
+
+        async function apiRequest(endpoint, options = {}) {
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                ...options,
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    ...(options.body ? { "Content-Type": "application/json" } : {}),
+                    ...(options.headers || {})
+                }
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                sessionStorage.removeItem("token");
+                sessionStorage.removeItem("user");
+                window.location.replace(loginPage);
+                throw new Error("Session expired. Please log in again.");
+            }
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || `Request failed (HTTP ${response.status})`);
+            }
+            return data;
+        }
+
+        function getSubtitle(record) {
+            const d = record.details || {};
+            if (record.category === "Journal" && d.journal?.journalName) {
+                return `Journal: ${d.journal.journalName}`;
+            }
+            if (record.category === "Conference" && d.conference?.conferenceName) {
+                return `Conference: ${d.conference.conferenceName}`;
+            }
+            if (record.category === "Book Chapter" && d.bookChapter?.bookTitle) {
+                return `Book: ${d.bookChapter.bookTitle}`;
+            }
+            if (record.category === "Patent" && Array.isArray(d.patent?.inventors) && d.patent.inventors.length) {
+                return `Inventors: ${d.patent.inventors.join(", ")}`;
+            }
+            return "";
+        }
+
+        function handleEdit(record) {
+            const catConfig = categories.find(c => c.key === record.category);
+            if (!catConfig) {
+                showMessage("Unsupported research category.", "error");
+                return;
+            }
+
+            const idParam = encodeURIComponent(record._id);
+            if (record.status === "Submitted") {
+                window.location.href = `${catConfig.insertionUrl}?id=${idParam}`;
+            } else if (record.status === "Accepted") {
+                window.location.href = `${catConfig.publicationUrl}?id=${idParam}`;
+            } else {
+                showMessage("Published records cannot be edited here.", "error");
+            }
+        }
+
+        async function handleRemove(record) {
+            const confirmed = window.confirm(`Are you sure you want to remove "${record.title}"?`);
+            if (!confirmed) return;
+
+            clearMessage();
+            try {
+                await apiRequest(`/staff/research/${encodeURIComponent(record._id)}`, {
+                    method: "DELETE"
+                });
+                await loadRecords(true);
+                showMessage("Research record removed successfully.", "success");
+            } catch (error) {
+                showMessage(error.message || "Could not remove record.", "error");
+            }
+        }
+
+        function createRecordRow(record, index) {
+            const row = createElement("article", "record-row");
+            const number = createElement("span", "record-number", index);
+            const info = createElement("div", "record-information");
+            const title = createElement("p", "record-title", record.title || "Untitled record");
+            const meta = createElement("div", "record-meta");
+
+            const subtitle = getSubtitle(record);
+            if (subtitle) {
+                meta.append(createElement("span", "", subtitle));
+            }
+            if (record.academicYear) {
+                meta.append(createElement("span", "", `Academic Year: ${record.academicYear}`));
+            }
+
+            const statusBadge = createElement(
+                "span",
+                `status-badge ${record.status === "Accepted" ? "status-accepted" : "status-submitted"}`,
+                record.status
+            );
+            meta.append(statusBadge);
+
+            info.append(title, meta);
+
+            const actions = createElement("div", "record-actions");
+            const editBtn = createElement("button", "action-button edit-button", "Edit");
+            editBtn.type = "button";
+            editBtn.addEventListener("click", () => handleEdit(record));
+
+            const removeBtn = createElement("button", "action-button delete-button", "Remove");
+            removeBtn.type = "button";
+            removeBtn.addEventListener("click", () => handleRemove(record));
+
+            actions.append(editBtn, removeBtn);
+            row.append(number, info, actions);
+            return row;
+        }
+
+        function renderRecords() {
+            categoryLists.replaceChildren();
+            const selectedCat = categoryFilter.value;
+            const activeCategories = selectedCat === "ALL"
+                ? categories
+                : categories.filter(c => c.key === selectedCat);
+
+            let totalVisible = 0;
+
+            activeCategories.forEach(cat => {
+                const catRecords = records.filter(r => r.category === cat.key);
+                totalVisible += catRecords.length;
+
+                const section = createElement("section", "category-section");
+                const heading = createElement("div", "category-heading");
+                heading.append(
+                    createElement("h3", "", cat.label),
+                    createElement("span", "category-count", catRecords.length)
+                );
+
+                const list = createElement("div", "record-list");
+                if (catRecords.length === 0) {
+                    list.append(createElement("p", "empty-category", "No Submitted or Accepted records in this category."));
+                } else {
+                    catRecords.forEach((rec, idx) => list.append(createRecordRow(rec, idx + 1)));
+                }
+
+                section.append(heading, list);
+                categoryLists.append(section);
+            });
+
+            recordSummary.textContent = `${totalVisible} ${totalVisible === 1 ? "Record" : "Records"}`;
+        }
+
+        async function loadRecords(keepMessage = false) {
+            if (!keepMessage) clearMessage();
+            categoryLists.replaceChildren(createElement("div", "loading-state", "Loading records from the database..."));
+
+            try {
+                const data = await apiRequest("/staff/research", { method: "GET" });
+                const allRecords = Array.isArray(data.records) ? data.records : [];
+                // Show only Submitted and Accepted records
+                records = allRecords.filter(r => r.status === "Submitted" || r.status === "Accepted");
+                renderRecords();
+            } catch (error) {
+                categoryLists.replaceChildren(createElement("div", "loading-state", "Could not load records."));
+                showMessage(error.message || "Unable to load research records.", "error");
+                recordSummary.textContent = "0 Records";
+            }
+        }
+
+        categoryFilter.addEventListener("change", renderRecords);
+
+        loadRecords();
+    </script>
+</body>
+</html>
