@@ -726,13 +726,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="academicYear">Academic Year</label>
+                    <label for="calenderYear">Calender Year</label>
 
                     <input
                         type="text"
-                        id="academicYear"
-                        name="academicYear"
-                        placeholder="Example: 2026-2027"
+                        id="calenderYear"
+                        name="calenderYear"
+                        placeholder="Example: JAN_2026-DEC_2026"
                         required
                     >
                 </div>
@@ -1010,11 +1010,11 @@ async function loadRecordForEdit() {
     }
 
     const patentTitleInput = patentForm.elements.namedItem("patentTitle");
-    const academicYearInput = patentForm.elements.namedItem("academicYear");
+    const calenderYearInput = patentForm.elements.namedItem("calenderYear");
 
     patentTitleInput.value = record.title || "";
-    academicYearInput.value = record.academicYear || "";
-    [patentTitleInput, academicYearInput].forEach(el => {
+    calenderYearInput.value = record.calenderYear || "";
+    [patentTitleInput, calenderYearInput].forEach(el => {
         el.readOnly = true;
         el.classList.add("locked-field");
     });
@@ -1096,8 +1096,8 @@ patentForm.addEventListener("submit", async (event) => {
         const patentTitle =
             patentForm.elements.namedItem("patentTitle").value.trim();
 
-        const academicYear =
-            patentForm.elements.namedItem("academicYear").value.trim();
+        const calenderYear =
+            patentForm.elements.namedItem("calenderYear").value.trim();
 
         const inventors = [
             ...inventorContainer.querySelectorAll('input[name="inventors[]"]')
@@ -1120,7 +1120,7 @@ patentForm.addEventListener("submit", async (event) => {
                 body: JSON.stringify({
                     category: "Patent",
                     title: patentTitle,
-                    academicYear,
+                    calenderYear,
                     status: backendStatus,
                     details: {
                         patent: {

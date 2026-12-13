@@ -655,13 +655,13 @@
 
                 </div>
                 <div class="form-group">
-                <label for="academicYear">Academic Year</label>
+                <label for="calenderYear">Calender Year</label>
 
                 <input
                     type="text"
-                    id="academicYear"
-                    name="academicYear"
-                    placeholder="Example: 2026-2027"
+                    id="calenderYear"
+                    name="calenderYear"
+                    placeholder="Example: JAN_2026-DEC_2026"
                     required
                 >
             </div>
@@ -888,13 +888,13 @@ async function loadRecordForEdit() {
 
     const conferenceNameInput = conferenceForm.elements.namedItem("conferenceName");
     const conferenceTitleInput = conferenceForm.elements.namedItem("conferenceTitle");
-    const academicYearInput = conferenceForm.elements.namedItem("academicYear");
+    const calenderYearInput = conferenceForm.elements.namedItem("calenderYear");
 
     conferenceNameInput.value = record.details?.conference?.conferenceName || "";
     conferenceTitleInput.value = record.title || "";
-    academicYearInput.value = record.academicYear || "";
+    calenderYearInput.value = record.calenderYear || "";
 
-    [conferenceNameInput, conferenceTitleInput, academicYearInput].forEach(el => {
+    [conferenceNameInput, conferenceTitleInput, calenderYearInput].forEach(el => {
         el.readOnly = true;
         el.classList.add("locked-field");
     });
@@ -962,8 +962,8 @@ conferenceForm.addEventListener("submit", async (event) => {
         const conferenceTitle =
             conferenceForm.elements.namedItem("conferenceTitle").value.trim();
 
-        const academicYear =
-            conferenceForm.elements.namedItem("academicYear").value.trim();
+        const calenderYear =
+            conferenceForm.elements.namedItem("calenderYear").value.trim();
 
         const response = await fetch(
             "http://localhost:3000/api/staff/research",
@@ -976,7 +976,7 @@ conferenceForm.addEventListener("submit", async (event) => {
                 body: JSON.stringify({
                     category: "Conference",
                     title: conferenceTitle,
-                    academicYear,
+                    calenderYear,
                     status: backendStatus,
                     details: {
                         conference: {

@@ -657,13 +657,13 @@
 
 
                 <div class="form-group">
-                    <label for="academicYear">Academic Year</label>
+                    <label for="calenderYear">Calender Year</label>
 
                     <input
                         type="text"
-                        id="academicYear"
-                        name="academicYear"
-                        placeholder="Example: 2026-2027"
+                        id="calenderYear"
+                        name="calenderYear"
+                        placeholder="Example: JAN_2026-DEC_2026"
                         required
                     >
                 </div>
@@ -880,13 +880,13 @@ async function loadRecordForEdit() {
 
     const bookNameInput = bookForm.elements.namedItem("bookName");
     const chapterTitleInput = bookForm.elements.namedItem("bookTitle");
-    const academicYearInput = bookForm.elements.namedItem("academicYear");
+    const calenderYearInput = bookForm.elements.namedItem("calenderYear");
 
     bookNameInput.value = record.details?.bookChapter?.bookTitle || "";
     chapterTitleInput.value = record.title || "";
-    academicYearInput.value = record.academicYear || "";
+    calenderYearInput.value = record.calenderYear || "";
 
-    [bookNameInput, chapterTitleInput, academicYearInput].forEach(el => {
+    [bookNameInput, chapterTitleInput, calenderYearInput].forEach(el => {
         el.readOnly = true;
         el.classList.add("locked-field");
     });
@@ -950,7 +950,7 @@ bookForm.addEventListener("submit", async (event) => {
 
         const bookName = bookForm.elements.namedItem("bookName").value.trim();
         const chapterTitle = bookForm.elements.namedItem("bookTitle").value.trim();
-        const academicYear = bookForm.elements.namedItem("academicYear").value.trim();
+        const calenderYear = bookForm.elements.namedItem("calenderYear").value.trim();
 
         const response = await fetch(
             "http://localhost:3000/api/staff/research",
@@ -963,7 +963,7 @@ bookForm.addEventListener("submit", async (event) => {
                 body: JSON.stringify({
                     category: "Book Chapter",
                     title: chapterTitle,
-                    academicYear,
+                    calenderYear,
                     status: backendStatus,
                     details: {
                         bookChapter: {

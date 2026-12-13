@@ -1,0 +1,288 @@
+import { API_BASE, getAuth } from "../api";
+
+function formatVolNoDoi(d) {
+  if (!d) return "-";
+  const parts = [];
+  if (d.volume || d.number) parts.push(`${d.volume || ""}${d.number ? `(${d.number})` : ""}`);
+  if (d.publicationYear) parts.push(String(d.publicationYear));
+  if (d.pageNumber) parts.push(`pp. ${d.pageNumber}`);
+  if (d.issn) parts.push(`ISSN: ${d.issn}`);
+  if (d.isbn) parts.push(`ISBN: ${d.isbn}`);
+  return parts.length ? parts.join(", ") : "-";
+}
+
+function formatDate(dt) {
+  if (!dt) return "-";
+  const d = new Date(dt);
+  return Number.isNaN(d.getTime()) ? "-" : d.toLocaleDateString("en-GB");
+}
+
+async function viewProof(recordId) {
+  const { token } = getAuth();
+  try {
+    const res = await fetch(`${API_BASE}/staff/research/${encodeURIComponent(recordId)}/proof`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error("Unable to load proof file.");
+    const blob = await res.blob();
+    window.open(URL.createObjectURL(blob), "_blank", "noopener");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+function CollegeSection({ title, children }) {
+  return (
+    <div className="college-report-page">
+      <div className="college-header">
+        <div className="college-dept">
+          Department of Computer<br />
+          Science and Engineering<br />
+          (Cyber Security)
+        </div>
+        <img src="/kce_clg_logo.png" alt="Karpagam College of Engineering" className="college-logo" />
+      </div>
+      <div style={{ textAlign: "center", fontFamily: "'Times New Roman', serif", fontSize: 17, fontWeight: 700, marginBottom: 14, textTransform: "uppercase" }}>
+        {title}
+      </div>
+      <div style={{ overflowX: "auto" }}>{children}</div>
+      <div className="college-footer">HoD/CSE(CY)</div>
+    </div>
+  );
+}
+
+const thStyle = { border: "1px solid #334155", padding: "7px 9px", background: "#f1f5f9", textAlign: "center", fontFamily: "'Times New Roman', serif", fontSize: 13 };
+const tdStyle = { border: "1px solid #334155", padding: "7px 9px", verticalAlign: "top", fontFamily: "'Times New Roman', serif", fontSize: 13 };
+
+export default function ReportTables({ records, calendarYearFilter, fallbackProfile }) {
+  if (!records.length) {
+    return (
+      <div style={{ padding: 32, textAlign: "center", color: "#64748b", border: "1px dashed #cbd5e1", borderRadius: 12 }}>
+        No research records match the selected filters.
+      </div>
+    );
+  }
+
+  const yrLabel = calendarYearFilter === "ALL" ? "ALL CALENDAR YEARS" : calendarYearFilter;
+  const getFacName = (r) => r.staff?.fullName || fallbackProfile?.fullName || "-";
+  const getFacDesig = (r) => r.staff?.designation || fallbackProfile?.designation || "-";
+
+  const journals = records.filter((r) => r.category === "Journal");
+  const conferences = records.filter((r) => r.category === "Conference");
+  const books = records.filter((r) => r.category === "Book Publication");
+  const bookChapters = records.filter((r) => r.category === "Book Chapter");
+  const patents = records.filter((r) => r.category === "Patent");
+
+  const ProofCell = ({ rec }) => (
+    <td style={{ ...tdStyle, textAlign: "center" }} className="no-print">
+      {rec.proof ? (
+        <button type="button" className="btn btn-blue" style={{ padding: "4px 10px", fontSize: 11 }} onClick={() => viewProof(rec._id)}>
+          View Proof
+        </button>
+      ) : (
+        "-"
+      )}
+    </td>
+  );
+
+  return (
+    <div>
+      {journals.length > 0 && (
+        <CollegeSection title={`Journal Publications - ${yrLabel}`}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={thStyle}>S.No</th>
+                <th style={thStyle}>Name of the Faculty</th>
+                <th style={thStyle}>Designation</th>
+                <th style={thStyle}>Title of paper</th>
+                <th style={thStyle}>Name of the Journal</th>
+                <th style={thStyle}>Vol/ Number/ Year of Issue/ Page number</th>
+                <th style={thStyle}>DOI</th>
+                <th style={thStyle}>International (Scopus / WoS / SCI / Refereed)</th>
+                <th style={thStyle}>SDG Goal</th>
+                <th style={thStyle}>Status</th>
+                <th style={thStyle} className="no-print">Proof</th>
+              </tr>
+            </thead>
+            <tbody>
+              {journals.map((r, i) => {
+                const d = r.details?.journal || {};
+                return (
+                  <tr key={r._id}>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{i + 1}</td>
+                    <td style={tdStyle}>{getFacName(r)}</td>
+                    <td style={tdStyle}>{getFacDesig(r)}</td>
+                    <td style={tdStyle}>{r.titleOfPaper}</td>
+                    <td style={tdStyle}>{d.journalName || "-"}</td>
+                    <td style={tdStyle}>{formatVolNoDoi(d)}</td>
+                    <td style={tdStyle}>{d.doi || "-"}</td>
+                    <td style={tdStyle}>{(d.indexing || []).join(", ") || "-"}</td>
+                    <td style={tdStyle}>{(d.sdgGoals || []).length ? `SDG ${d.sdgGoals.join(",")}` : "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
+                    <ProofCell rec={r} />
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CollegeSection>
+      )}
+
+      {conferences.length > 0 && (
+        <CollegeSection title={`Paper Publication in Conference - ${yrLabel}`}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={thStyle}>S.No</th>
+                <th style={thStyle}>Name of the Faculty</th>
+                <th style={thStyle}>Designation</th>
+                <th style={thStyle}>Title of the paper</th>
+                <th style={thStyle}>Name of the Conference</th>
+                <th style={thStyle}>Vol/ Number/ Year of Issue/ Page number</th>
+                <th style={thStyle}>DOI</th>
+                <th style={thStyle}>International (Scopus / WoS / SCI / Refereed)</th>
+                <th style={thStyle}>Status</th>
+                <th style={thStyle} className="no-print">Proof</th>
+              </tr>
+            </thead>
+            <tbody>
+              {conferences.map((r, i) => {
+                const d = r.details?.conference || {};
+                return (
+                  <tr key={r._id}>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{i + 1}</td>
+                    <td style={tdStyle}>{getFacName(r)}</td>
+                    <td style={tdStyle}>{getFacDesig(r)}</td>
+                    <td style={tdStyle}>{r.titleOfPaper}</td>
+                    <td style={tdStyle}>{d.conferenceName || "-"}</td>
+                    <td style={tdStyle}>{formatVolNoDoi(d)}</td>
+                    <td style={tdStyle}>{d.doi || "-"}</td>
+                    <td style={tdStyle}>{(d.indexing || []).join(", ") || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
+                    <ProofCell rec={r} />
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CollegeSection>
+      )}
+
+      {/* Item 10: Book separated from Book Chapter */}
+      {books.length > 0 && (
+        <CollegeSection title={`Book Publications - ${yrLabel}`}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={thStyle}>S.No.</th>
+                <th style={thStyle}>Name of the Faculty</th>
+                <th style={thStyle}>Title of the Book</th>
+                <th style={thStyle}>ISBN / ISSN Number</th>
+                <th style={thStyle}>Name of the Publisher</th>
+                <th style={thStyle}>Year of Issue</th>
+                <th style={thStyle}>Status</th>
+                <th style={thStyle} className="no-print">Proof</th>
+              </tr>
+            </thead>
+            <tbody>
+              {books.map((r, i) => {
+                const d = r.details?.book || {};
+                return (
+                  <tr key={r._id}>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{i + 1}</td>
+                    <td style={tdStyle}>{getFacName(r)}</td>
+                    <td style={tdStyle}>{r.titleOfPaper}</td>
+                    <td style={tdStyle}>{d.isbnIssn || "-"}</td>
+                    <td style={tdStyle}>{d.publisher || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{d.publicationYear || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
+                    <ProofCell rec={r} />
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CollegeSection>
+      )}
+
+      {bookChapters.length > 0 && (
+        <CollegeSection title={`Book Chapter Publications - ${yrLabel}`}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={thStyle}>S.No.</th>
+                <th style={thStyle}>Name of the Faculty</th>
+                <th style={thStyle}>Title of the Book</th>
+                <th style={thStyle}>Title of the Chapter</th>
+                <th style={thStyle}>ISBN / ISSN Number</th>
+                <th style={thStyle}>Name of the Publisher</th>
+                <th style={thStyle}>Year of Issue</th>
+                <th style={thStyle}>Status</th>
+                <th style={thStyle} className="no-print">Proof</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bookChapters.map((r, i) => {
+                const d = r.details?.bookChapter || {};
+                return (
+                  <tr key={r._id}>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{i + 1}</td>
+                    <td style={tdStyle}>{getFacName(r)}</td>
+                    <td style={tdStyle}>{d.bookTitle || "-"}</td>
+                    <td style={tdStyle}>{r.titleOfPaper}</td>
+                    <td style={tdStyle}>{d.isbnIssn || "-"}</td>
+                    <td style={tdStyle}>{d.publisher || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{d.publicationYear || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
+                    <ProofCell rec={r} />
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CollegeSection>
+      )}
+
+      {patents.length > 0 && (
+        <CollegeSection title={`Patent Published / Granted - ${yrLabel}`}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={thStyle}>S.No.</th>
+                <th style={thStyle}>Name of the Faculty</th>
+                <th style={thStyle}>Title</th>
+                <th style={thStyle}>List of Inventors</th>
+                <th style={thStyle}>Application Number</th>
+                <th style={thStyle}>Application Filing Date</th>
+                <th style={thStyle}>Patent Status</th>
+                <th style={thStyle}>Record Status</th>
+                <th style={thStyle} className="no-print">Proof</th>
+              </tr>
+            </thead>
+            <tbody>
+              {patents.map((r, i) => {
+                const d = r.details?.patent || {};
+                return (
+                  <tr key={r._id}>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{i + 1}</td>
+                    <td style={tdStyle}>{getFacName(r)}</td>
+                    <td style={tdStyle}>{r.titleOfPaper}</td>
+                    <td style={{ ...tdStyle, whiteSpace: "pre-line" }}>
+                      {(d.inventors || []).map((n, idx) => `${idx + 1}. ${n}`).join("\n") || "-"}
+                    </td>
+                    <td style={tdStyle}>{d.applicationNumber || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{formatDate(d.filingDate)}</td>
+                    <td style={tdStyle}>{d.patentStatus || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
+                    <ProofCell rec={r} />
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </CollegeSection>
+      )}
+    </div>
+  );
+}
