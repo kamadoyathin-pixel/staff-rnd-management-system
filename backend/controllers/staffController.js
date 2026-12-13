@@ -608,14 +608,17 @@ const createResearchRecord = async (req, res) => {
     try {
         const {
             category,
+            titleOfPaper,
             title,
+            calendarYear,
             academicYear,
             details,
             status
         } = req.body;
-         console.log("Received status from frontend:", status);
+        const resolvedTitle = (titleOfPaper || title || "").trim();
+        const resolvedCalendarYear = (calendarYear || academicYear || "").trim();
         // Validate required fields
-        if (!category || !title || !academicYear || !details || !status) {
+        if (!category || !resolvedTitle || !resolvedCalendarYear || !details || !status) {
             return res.status(400).json({
                 message: "Please provide all required research details"
             });
@@ -633,7 +636,7 @@ const createResearchRecord = async (req, res) => {
         // Find the logged-in staff member's profile
         const staff = await Staff.findOne({
             user: req.user._id
-        });
+        }).lean();
 
         if (!staff) {
             return res.status(404).json({
@@ -645,8 +648,8 @@ const createResearchRecord = async (req, res) => {
         const researchRecord = new ResearchRecord({
             staff: staff._id,
             category,
-            title,
-            academicYear,
+            titleOfPaper: resolvedTitle,
+            calendarYear: resolvedCalendarYear,
             status,
             details,
 
@@ -698,8 +701,9 @@ const getMyResearchRecords = async (req, res) => {
         const records = await ResearchRecord.find({
             staff: staff._id
         })
-        .sort({ createdAt: -1 })
-        .select("-__v");
+        .sort({ updatedAt: -1 })
+        .select("-__v")
+        .lean();
 
         return res.status(200).json({
             message: "Research records retrieved successfully",
@@ -1252,16 +1256,16 @@ const getResearchProof = async (req, res) => {
 const getAllResearchRecords = async (req, res) => {
     try {
 
-        const { category, department, academicYear, status } = req.query;
+        const { category, department, calendarYear, status, startDate, endDate } = req.query;
 
         const normalizedDepartment = department?.trim();
-        // Validate academic year
+        // Validate calendar year
         if (
-            academicYear &&
-            !/^\d{4}-\d{4}$/.test(academicYear)
+            calendarYear &&
+            !/^\d{2}\sJAN\s\d{4}\s-\s\d{2}\sDEC\s\d{4}$/.test(calendarYear)
         ) {
             return res.status(400).json({
-                message: "Invalid academic year format. Use YYYY-YYYY"
+                message: "Invalid calendar year format. Use e.g. 01 JAN 2026 - 31 DEC 2026"
             });
         }
         // Allowed research statuses
@@ -1302,11 +1306,30 @@ const getAllResearchRecords = async (req, res) => {
             });
         }
 
-        // Filter by academic year if provided
-        if (academicYear) {
+        // Filter by calendar year if provided
+        if (calendarYear) {
             pipeline.push({
-                $match: { academicYear }
+                $match: { calendarYear }
             });
+        }
+
+        // Filter by effective date (updatedAt, which equals createdAt if never updated)
+        if (startDate || endDate) {
+            const dateMatch = {};
+            if (startDate) {
+                const s = new Date(startDate);
+                if (!Number.isNaN(s.getTime())) dateMatch.$gte = s;
+            }
+            if (endDate) {
+                const e = new Date(endDate);
+                if (!Number.isNaN(e.getTime())) {
+                    e.setHours(23, 59, 59, 999);
+                    dateMatch.$lte = e;
+                }
+            }
+            if (Object.keys(dateMatch).length > 0) {
+                pipeline.push({ $match: { updatedAt: dateMatch } });
+            }
         }
 
         // Filter by status if provided
@@ -1382,7 +1405,7 @@ const getAllResearchRecords = async (req, res) => {
             },
             {
                 $sort: {
-                    createdAt: -1
+                    updatedAt: -1
                 }
             }
         );
@@ -1461,7 +1484,7 @@ const getResearchRecordById = async (req, res) => {
 // Validate common report filters
 const getReportFilters = (query) => {
 
-    const { academicYear, category, status } = query;
+    const { calendarYear, category, status } = query;
 
     const allowedStatuses = [
         "Submitted",
@@ -1478,11 +1501,11 @@ const getReportFilters = (query) => {
     ];
 
     if (
-        academicYear &&
-        !/^\d{4}-\d{4}$/.test(academicYear)
+        calendarYear &&
+        !/^\d{2}\sJAN\s\d{4}\s-\s\d{2}\sDEC\s\d{4}$/.test(calendarYear)
     ) {
         return {
-            error: "Invalid academic year format. Use YYYY-YYYY"
+            error: "Invalid calendar year format. Use e.g. 01 JAN 2026 - 31 DEC 2026"
         };
     }
 
@@ -1497,7 +1520,7 @@ const getReportFilters = (query) => {
     return {
         filter: {
             status: status || "Published",
-            ...(academicYear && { academicYear }),
+            ...(calendarYear && { calendarYear }),
             ...(category && { category })
         }
     };
@@ -1517,7 +1540,7 @@ const getReportRecords = async (filter) => {
                 select: "facultyId"
             }
         })
-        .sort({ academicYear: -1, createdAt: -1 })
+        .sort({ calendarYear: -1, updatedAt: -1 })
         .lean();
 
     // Return proof endpoint, not the internal GridFS storage ID
@@ -1681,16 +1704,16 @@ const getAnnualResearchReport = async (req, res) => {
 
         const records = await getReportRecords(result.filter);
 
-        // Group records by academic year
-        const academicYears = {};
+        // Group records by calendar year
+        const calendarYears = {};
 
         for (const record of records) {
 
-            const year = record.academicYear;
+            const year = record.calendarYear;
 
-            if (!academicYears[year]) {
-                academicYears[year] = {
-                    academicYear: year,
+            if (!calendarYears[year]) {
+                calendarYears[year] = {
+                    calendarYear: year,
                     totalRecords: 0,
                     categoryCounts: {
                         Journal: 0,
@@ -1703,14 +1726,14 @@ const getAnnualResearchReport = async (req, res) => {
                 };
             }
 
-            academicYears[year].totalRecords++;
-            academicYears[year].categoryCounts[record.category]++;
-            academicYears[year].records.push(record);
+            calendarYears[year].totalRecords++;
+            calendarYears[year].categoryCounts[record.category]++;
+            calendarYears[year].records.push(record);
         }
 
-        const annualReports = Object.values(academicYears)
+        const annualReports = Object.values(calendarYears)
             .sort((a, b) =>
-                b.academicYear.localeCompare(a.academicYear)
+                b.calendarYear.localeCompare(a.calendarYear)
             );
 
         return res.status(200).json({
@@ -1963,6 +1986,182 @@ const getMyProfilePhoto = async (req, res) => {
     }
 };
 
+// Minimal zero-dependency ZIP builder (STORE method)
+const crcTable = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+    }
+    return t;
+})();
+
+function crc32(buf) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) {
+        crc = crcTable[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildZipBuffer(entries) {
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const { name, data } of entries) {
+        const nameBuf = Buffer.from(name, "utf8");
+        const crc = crc32(data);
+        const size = data.length;
+
+        const local = Buffer.alloc(30 + nameBuf.length);
+        local.writeUInt32LE(0x04034b50, 0);
+        local.writeUInt16LE(20, 4);
+        local.writeUInt16LE(0, 6);
+        local.writeUInt16LE(0, 8); // STORE
+        local.writeUInt16LE(0, 10);
+        local.writeUInt16LE(0, 12);
+        local.writeUInt32LE(crc, 14);
+        local.writeUInt32LE(size, 18);
+        local.writeUInt32LE(size, 22);
+        local.writeUInt16LE(nameBuf.length, 26);
+        local.writeUInt16LE(0, 28);
+        nameBuf.copy(local, 30);
+
+        localParts.push(local, data);
+
+        const central = Buffer.alloc(46 + nameBuf.length);
+        central.writeUInt32LE(0x02014b50, 0);
+        central.writeUInt16LE(20, 4);
+        central.writeUInt16LE(20, 6);
+        central.writeUInt16LE(0, 8);
+        central.writeUInt16LE(0, 10);
+        central.writeUInt16LE(0, 12);
+        central.writeUInt16LE(0, 14);
+        central.writeUInt32LE(crc, 16);
+        central.writeUInt32LE(size, 20);
+        central.writeUInt32LE(size, 24);
+        central.writeUInt16LE(nameBuf.length, 28);
+        central.writeUInt16LE(0, 30);
+        central.writeUInt16LE(0, 32);
+        central.writeUInt16LE(0, 34);
+        central.writeUInt16LE(0, 36);
+        central.writeUInt32LE(0, 38);
+        central.writeUInt32LE(offset, 42);
+        nameBuf.copy(central, 46);
+
+        centralParts.push(central);
+        offset += local.length + size;
+    }
+
+    const centralDir = Buffer.concat(centralParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(0, 4);
+    eocd.writeUInt16LE(0, 6);
+    eocd.writeUInt16LE(entries.length, 8);
+    eocd.writeUInt16LE(entries.length, 10);
+    eocd.writeUInt32LE(centralDir.length, 12);
+    eocd.writeUInt32LE(offset, 16);
+    eocd.writeUInt16LE(0, 20);
+
+    return Buffer.concat([...localParts, centralDir, eocd]);
+}
+
+const downloadFilteredProofs = async (req, res) => {
+    try {
+        const { category, department, calendarYear, status, startDate, endDate } = req.query;
+        const query = { proof: { $exists: true } };
+
+        if (category && category !== "ALL") query.category = category;
+        if (calendarYear && calendarYear !== "ALL") query.calendarYear = calendarYear;
+        if (status && status !== "ALL") query.status = status;
+
+        if (startDate || endDate) {
+            const dateMatch = {};
+            if (startDate) {
+                const s = new Date(startDate);
+                if (!Number.isNaN(s.getTime())) dateMatch.$gte = s;
+            }
+            if (endDate) {
+                const e = new Date(endDate);
+                if (!Number.isNaN(e.getTime())) {
+                    e.setHours(23, 59, 59, 999);
+                    dateMatch.$lte = e;
+                }
+            }
+            if (Object.keys(dateMatch).length > 0) query.updatedAt = dateMatch;
+        }
+
+        const records = await ResearchRecord.find(query)
+            .populate({
+                path: "staff",
+                select: "fullName department user",
+                populate: { path: "user", select: "facultyId" }
+            })
+            .lean();
+
+        const filtered = department && department !== "ALL"
+            ? records.filter(r => r.staff?.department === department.trim())
+            : records;
+
+        if (filtered.length === 0) {
+            return res.status(404).json({ message: "No proof files found for the selected filters" });
+        }
+
+        const bucket = getResearchProofBucket();
+        const entries = [];
+        const usedNames = new Set();
+
+        for (const rec of filtered) {
+            const key = rec.proof?.storageKey;
+            if (!key || !mongoose.Types.ObjectId.isValid(key)) continue;
+
+            const chunks = [];
+            await new Promise((resolve) => {
+                const stream = bucket.openDownloadStream(new mongoose.Types.ObjectId(key));
+                stream.on("data", chunk => chunks.push(chunk));
+                stream.on("end", resolve);
+                stream.on("error", resolve);
+            });
+
+            if (chunks.length === 0) continue;
+
+            const facId = (rec.staff?.user?.facultyId || "STAFF").replace(/[^a-zA-Z0-9_-]/g, "");
+            const cat = (rec.category || "Research").replace(/[^a-zA-Z0-9_-]/g, "_");
+            const titleSlug = (rec.titleOfPaper || "Record").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
+            const extMatch = (rec.proof.originalName || "").match(/\.[a-zA-Z0-9]+$/);
+            const ext = extMatch ? extMatch[0] : ".bin";
+
+            let fileName = `${facId}_${cat}_${titleSlug}${ext}`;
+            let counter = 1;
+            while (usedNames.has(fileName)) {
+                fileName = `${facId}_${cat}_${titleSlug}_${counter}${ext}`;
+                counter++;
+            }
+            usedNames.add(fileName);
+
+            entries.push({ name: fileName, data: Buffer.concat(chunks) });
+        }
+
+        if (entries.length === 0) {
+            return res.status(404).json({ message: "Proof files could not be read from storage" });
+        }
+
+        const zipBuffer = buildZipBuffer(entries);
+        res.set({
+            "Content-Type": "application/zip",
+            "Content-Disposition": 'attachment; filename="research_proofs.zip"',
+            "Content-Length": zipBuffer.length
+        });
+        return res.send(zipBuffer);
+    } catch (error) {
+        console.error("Bulk proof download error:", error.message);
+        return res.status(500).json({ message: "Unable to download proof archive" });
+    }
+};
+
 module.exports = {
     createStaff,
     getMyProfile,
@@ -1979,6 +2178,7 @@ module.exports = {
     updateMyResearchDetails,
     uploadResearchProof,
     getResearchProof,
+    downloadFilteredProofs,
     getAllResearchRecords,
     getResearchRecordById,
     getIndividualResearchReport,

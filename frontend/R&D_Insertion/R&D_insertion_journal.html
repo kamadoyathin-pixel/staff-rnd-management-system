@@ -641,29 +641,27 @@
 
                 <div class="form-group">
 
-                    <label for="journalTitle">
-                        Journal Title
+                    <label for="paperTitle">
+                        Title of paper
                     </label>
-
                     <input
                         type="text"
-                        id="journalTitle"
-                        name="journalTitle"
-                        placeholder="Enter Title of Journal"
+                        id="paperTitle"
+                        name="paperTitle"
+                        placeholder="Enter Title of Paper"
                         required
                     >
-
                 </div>
 
 
                 <div class="form-group">
-                    <label for="academicYear">Academic Year</label>
+                    <label for="calenderYear">Calender Year</label>
 
                     <input
                         type="text"
-                        id="academicYear"
-                        name="academicYear"
-                        placeholder="Example: 2026-2027"
+                        id="calenderYear"
+                        name="calenderYear"
+                        placeholder="Example: JAN_2026-DEC_2026"
                         required
                     >
                 </div>
@@ -889,14 +887,14 @@ async function loadRecordForEdit() {
     }
 
     const journalNameInput = journalForm.elements.namedItem("journalName");
-    const journalTitleInput = journalForm.elements.namedItem("journalTitle");
-    const academicYearInput = journalForm.elements.namedItem("academicYear");
+    const paperTitleInput = journalForm.elements.namedItem("paperTitle");
+    const calenderYearInput = journalForm.elements.namedItem("calenderYear");
 
     journalNameInput.value = record.details?.journal?.journalName || "";
-    journalTitleInput.value = record.title || "";
-    academicYearInput.value = record.academicYear || "";
+    paperTitleInput.value = record.title || "";
+    calenderYearInput.value = record.calenderYear || "";
 
-    [journalNameInput, journalTitleInput, academicYearInput].forEach(el => {
+    [journalNameInput, paperTitleInput, calenderYearInput].forEach(el => {
         el.readOnly = true;
         el.classList.add("locked-field");
     });
@@ -961,11 +959,11 @@ journalForm.addEventListener("submit", async (event) => {
         const journalName =
             journalForm.elements.namedItem("journalName").value.trim();
 
-        const journalTitle =
-            journalForm.elements.namedItem("journalTitle").value.trim();
+        const paperTitle =
+            journalForm.elements.namedItem("paperTitle").value.trim();
 
-        const academicYear =
-            journalForm.elements.namedItem("academicYear").value.trim();
+        const calenderYear =
+            journalForm.elements.namedItem("calenderYear").value.trim();
 
         const response = await fetch(
             "http://localhost:3000/api/staff/research",
@@ -977,8 +975,8 @@ journalForm.addEventListener("submit", async (event) => {
                 },
                 body: JSON.stringify({
                     category: "Journal",
-                    title: journalTitle,
-                    academicYear,
+                    title: paperTitle,
+                    calenderYear,
                     status: backendStatus,
                     details: {
                         journal: {

@@ -18,6 +18,7 @@ const {
     updateMyResearchDetails,
     uploadResearchProof: uploadResearchProofController,
     getResearchProof,
+    downloadFilteredProofs,
     getAllResearchRecords,
     getResearchRecordById,
     deleteMyResearchRecord,
@@ -60,6 +61,14 @@ router.get(
     verifyToken,
     verifyAdmin,
     getAllResearchRecords
+);
+
+// Admin-only: download filtered proofs as a ZIP archive
+router.get(
+    "/research/proofs/download",
+    verifyToken,
+    verifyAdmin,
+    downloadFilteredProofs
 );
 
 // Admin-only: individual staff research report

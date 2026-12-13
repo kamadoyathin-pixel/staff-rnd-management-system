@@ -160,18 +160,18 @@ const researchRecordSchema = new mongoose.Schema({
         required: true
     },
 
-    // Research title
-    title: {
+    // Research title (also aliased as Title of paper for Journal)
+    titleOfPaper: {
         type: String,
         required: true,
         trim: true
     },
 
-    // Academic year is separate from publication year
-    academicYear: {
+    // Calendar year (e.g. "01 JAN 2026 - 31 DEC 2026")
+    calendarYear: {
         type: String,
         required: true,
-        match: /^\d{4}-\d{4}$/
+        match: /^\d{2}\sJAN\s\d{4}\s-\s\d{2}\sDEC\s\d{4}$/
     },
 
     // Current research status
@@ -248,6 +248,7 @@ researchRecordSchema.index({
     category: 1,
     status: 1
 });
+researchRecordSchema.index({ updatedAt: -1 });
 
 const ResearchRecord = mongoose.model(
     "ResearchRecord",
