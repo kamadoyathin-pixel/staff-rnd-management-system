@@ -117,37 +117,109 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 20px;
   border-bottom: 2px solid #0f172a;
-  padding-bottom: 12px;
+  padding: 10px 0 14px;
   margin-bottom: 18px;
 }
 .college-dept {
+  flex: 1;
   font-family: 'Times New Roman', Times, serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.5;
   color: #0f172a;
+  text-align: left;
 }
 .college-logo {
-  height: 54px;
+  width: 260px;
+  max-width: 40%;
+  height: auto;
+  max-height: 75px;
   object-fit: contain;
+  object-position: right center;
+  display: block;
 }
 .college-footer {
   margin-top: 36px;
+  padding-top:25px;
   text-align: right;
   font-family: 'Times New Roman', Times, serif;
   font-size: 14px;
   font-weight: 700;
   color: #0f172a;
 }
-
 @media print {
-  body { background: #fff; }
-  .no-print { display: none !important; }
-  .page-shell { width: 100%; margin: 0; }
-  .card { border: none; box-shadow: none; padding: 0; }
-  .college-report-page { page-break-before: always; }
-  .college-report-page:first-child { page-break-before: auto; }
-  table { font-size: 11px; }
-  th, td { border: 1px solid #000 !important; }
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Hide the entire dashboard */
+  body * {
+    visibility: hidden;
+  }
+
+  /* Show only the report */
+  #report-print-area,
+  #report-print-area * {
+    visibility: visible;
+  }
+
+  #report-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .college-report-page {
+    page-break-before: always;
+    padding: 0;
+    break-inside: auto;
+  }
+
+  .college-report-page:first-child {
+    page-break-before: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  th,
+  td {
+    border: 1px solid #000 !important;
+  }
+
+  .college-header {
+    break-inside: avoid;
+  }
+
+  .college-logo {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

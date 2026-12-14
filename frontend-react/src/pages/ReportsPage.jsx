@@ -117,7 +117,13 @@ export default function ReportsPage() {
           {loading ? (
             <ParticleLoader message="Loading reports..." />
           ) : (
-            <ReportTables records={filtered} calendarYearFilter={calendarYear} fallbackProfile={profile} />
+            <div id="report-print-area">
+            <ReportTables
+              records={filtered}
+              calendarYearFilter={calendarYear}
+              fallbackProfile={profile}
+            />
+            </div>
           )}
         </section>
       </main>

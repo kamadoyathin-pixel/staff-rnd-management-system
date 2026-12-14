@@ -54,6 +54,21 @@ export default function HomePage() {
         });
 
         const recs = recData.records || [];
+        console.log("ADMIN DEPARTMENT:", p?.department);
+        console.log("TOTAL RECORDS FROM BACKEND:", recs.length);
+
+        console.table(
+          recs.map((r) => ({
+            title: r.titleOfPaper,
+            category: r.category,
+            status: r.status,
+            staffDepartment: r.staff?.department,
+            adminDepartment: p?.department,
+            departmentMatch:
+              String(r.staff?.department || "").trim().toLowerCase() ===
+              String(p?.department || "").trim().toLowerCase()
+          }))
+        );
         recs.forEach((r) => {
           if (isAdmin && p?.department && r.staff?.department && r.staff.department !== p.department) {
             return;

@@ -31,25 +31,47 @@ async function viewProof(recordId) {
   }
 }
 
+
 function CollegeSection({ title, children }) {
   return (
     <div className="college-report-page">
       <div className="college-header">
         <div className="college-dept">
-          Department of Computer<br />
-          Science and Engineering<br />
-          (Cyber Security)
+          <div>Department of</div>
+          <div>
+            Computer Science and Engineering (Cyber Security)
+          </div>
         </div>
-        <img src="/kce_clg_logo.png" alt="Karpagam College of Engineering" className="college-logo" />
+
+        <img
+          src="/kce_college_logo.webp"
+          alt="Karpagam College of Engineering"
+          className="college-logo"
+        />
       </div>
-      <div style={{ textAlign: "center", fontFamily: "'Times New Roman', serif", fontSize: 17, fontWeight: 700, marginBottom: 14, textTransform: "uppercase" }}>
+
+      <div
+        style={{
+          textAlign: "center",
+          fontFamily: "'Times New Roman', serif",
+          fontSize: 17,
+          fontWeight: 700,
+          marginBottom: 14,
+          textTransform: "uppercase"
+        }}
+      >
         {title}
       </div>
-      <div style={{ overflowX: "auto" }}>{children}</div>
+
+      <div style={{ overflowX: "auto" }}>
+        {children}
+      </div>
+
       <div className="college-footer">HoD/CSE(CY)</div>
     </div>
   );
 }
+
 
 const thStyle = { border: "1px solid #334155", padding: "7px 9px", background: "#f1f5f9", textAlign: "center", fontFamily: "'Times New Roman', serif", fontSize: 13 };
 const tdStyle = { border: "1px solid #334155", padding: "7px 9px", verticalAlign: "top", fontFamily: "'Times New Roman', serif", fontSize: 13 };

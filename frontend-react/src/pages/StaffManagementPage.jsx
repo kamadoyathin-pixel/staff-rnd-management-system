@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import ParticleLoader from "../components/ParticleLoader";
 import { apiFetch, getAuth } from "../api";
+const DEPARTMENT = "Computer Science and Engineering (Cyber Security)";
 
 export default function StaffManagementPage() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function StaffManagementPage() {
     email: "",
     password: "",
     fullName: "",
-    department: "",
+    department: DEPARTMENT,
     designation: "",
     qualification: "",
     experience: ""
@@ -215,7 +216,9 @@ export default function StaffManagementPage() {
                 <input type="password" placeholder="Password (min 8 chars)" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required style={{ gridColumn: "1 / -1", padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
               )}
               <input type="text" placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
-              <input type="text" placeholder="Department" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
+              <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff"}}>
+                <option value={DEPARTMENT}>{DEPARTMENT}</option>
+              </select>
               <input type="text" placeholder="Designation" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
               <input type="text" placeholder="Qualification" value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
               <input type="number" min="0" step="0.5" placeholder="Experience (Years)" value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} required style={{ gridColumn: "1 / -1", padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />

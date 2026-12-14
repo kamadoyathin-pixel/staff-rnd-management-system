@@ -119,7 +119,7 @@ export default function AllResearchReportsPage() {
               </p>
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button type="button" className="btn btn-dark" onClick={() => window.print()}>Print / Save PDF</button>
+              <button type="button" className="btn btn-dark" onClick={() => window.print()}>Download PDF</button>
               <button type="button" className="btn btn-green" onClick={downloadCsv}>Download CSV</button>
               <button type="button" className="btn btn-blue" onClick={handleDownloadProofsZip} disabled={downloadingZip}>
                 {downloadingZip ? "Preparing ZIP..." : "Download Proofs (ZIP)"}
@@ -159,7 +159,9 @@ export default function AllResearchReportsPage() {
           {loading ? (
             <ParticleLoader message="Loading institutional research records..." />
           ) : (
-            <ReportTables records={filtered} calendarYearFilter={calendarYear} />
+            <div id="report-print-area">
+              <ReportTables records={filtered} calendarYearFilter={calendarYear} />
+            </div>
           )}
         </section>
       </main>
