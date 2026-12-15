@@ -20,6 +20,7 @@ const {
     getResearchProof,
     downloadFilteredProofs,
     getAllResearchRecords,
+    getAdminResearchAnalytics,
     getResearchRecordById,
     deleteMyResearchRecord,
     getIndividualResearchReport,
@@ -61,6 +62,14 @@ router.get(
     verifyToken,
     verifyAdmin,
     getAllResearchRecords
+);
+
+// Admin-only: institution-wide research analytics
+router.get(
+    "/research/analytics",
+    verifyToken,
+    verifyAdmin,
+    getAdminResearchAnalytics
 );
 
 // Admin-only: download filtered proofs as a ZIP archive

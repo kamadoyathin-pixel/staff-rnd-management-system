@@ -1431,6 +1431,374 @@ const records = await ResearchRecord.aggregate(pipeline);
     }
 };
 
+const getAdminResearchAnalytics = async (req, res) => {
+    try {
+        const categoriesList = [
+            "Journal",
+            "Conference",
+            "Book Publication",
+            "Book Chapter",
+            "Patent"
+        ];
+
+        const adminStaff = await Staff.findOne({
+            user: req.user._id
+        })
+            .select("department")
+            .lean();
+
+        if (!adminStaff) {
+            return res.status(404).json({
+                message: "Staff profile not found"
+            });
+        }
+
+        const department = String(adminStaff.department || "").trim();
+
+        const overall = {
+            totalStaff: 0,
+            totalRecords: 0,
+            submitted: 0,
+            accepted: 0,
+            published: 0
+        };
+
+        const categories = {};
+        for (const cat of categoriesList) {
+            categories[cat] = {
+                total: 0,
+                submitted: 0,
+                accepted: 0,
+                published: 0
+            };
+        }
+
+        if (!department) {
+            return res.status(200).json({
+                message: "Department research analytics retrieved successfully",
+                department: "",
+                overall,
+                categories,
+                summary: {
+                    journal: { ...categories.Journal, scopus: 0, wos: 0, sci: 0, refereed: 0 },
+                    conference: { ...categories.Conference, scopus: 0, wos: 0 },
+                    book: { ...categories["Book Publication"] },
+                    bookChapter: { ...categories["Book Chapter"] },
+                    patent: {
+                        total: 0,
+                        filed: 0,
+                        published: 0,
+                        granted: 0,
+                        accepted: 0,
+                        submitted: 0,
+                        grantedTrackedInSchema: false
+                    }
+                },
+                generatedAt: new Date().toISOString()
+            });
+        }
+
+        const [researchAgg, staffAgg] = await Promise.all([
+            ResearchRecord.aggregate([
+                {
+                    $lookup: {
+                        from: Staff.collection.name,
+                        localField: "staff",
+                        foreignField: "_id",
+                        as: "staffDoc"
+                    }
+                },
+                {
+                    $addFields: {
+                        staffDoc: { $arrayElemAt: ["$staffDoc", 0] }
+                    }
+                },
+                {
+                    $addFields: {
+                        resolvedDepartment: {
+                            $trim: {
+                                input: { $ifNull: ["$staffDoc.department", ""] }
+                            }
+                        }
+                    }
+                },
+                {
+                    $match: {
+                        resolvedDepartment: department
+                    }
+                },
+                {
+                    $facet: {
+                        overall: [
+                            {
+                                $group: {
+                                    _id: "$status",
+                                    count: { $sum: 1 }
+                                }
+                            }
+                        ],
+                        byCategory: [
+                            {
+                                $group: {
+                                    _id: {
+                                        category: "$category",
+                                        status: "$status"
+                                    },
+                                    count: { $sum: 1 }
+                                }
+                            }
+                        ],
+                        journalIndexing: [
+                            { $match: { category: "Journal" } },
+                            {
+                                $group: {
+                                    _id: null,
+                                    scopus: {
+                                        $sum: {
+                                            $cond: [
+                                                { $in: ["Scopus", { $ifNull: ["$details.journal.indexing", []] }] },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    },
+                                    wos: {
+                                        $sum: {
+                                            $cond: [
+                                                { $in: ["WoS", { $ifNull: ["$details.journal.indexing", []] }] },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    },
+                                    sci: {
+                                        $sum: {
+                                            $cond: [
+                                                { $in: ["SCI", { $ifNull: ["$details.journal.indexing", []] }] },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    },
+                                    refereed: {
+                                        $sum: {
+                                            $cond: [
+                                                { $in: ["Refereed", { $ifNull: ["$details.journal.indexing", []] }] },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        conferenceIndexing: [
+                            { $match: { category: "Conference" } },
+                            {
+                                $group: {
+                                    _id: null,
+                                    scopus: {
+                                        $sum: {
+                                            $cond: [
+                                                { $in: ["Scopus", { $ifNull: ["$details.conference.indexing", []] }] },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    },
+                                    wos: {
+                                        $sum: {
+                                            $cond: [
+                                                { $in: ["WoS", { $ifNull: ["$details.conference.indexing", []] }] },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        patentStats: [
+                            { $match: { category: "Patent" } },
+                            {
+                                $group: {
+                                    _id: null,
+                                    total: { $sum: 1 },
+                                    submitted: {
+                                        $sum: { $cond: [{ $eq: ["$status", "Submitted"] }, 1, 0] }
+                                    },
+                                    accepted: {
+                                        $sum: { $cond: [{ $eq: ["$status", "Accepted"] }, 1, 0] }
+                                    },
+                                    published: {
+                                        $sum: {
+                                            $cond: [
+                                                {
+                                                    $or: [
+                                                        { $eq: ["$status", "Published"] },
+                                                        {
+                                                            $regexMatch: {
+                                                                input: { $ifNull: ["$details.patent.patentStatus", ""] },
+                                                                regex: "published",
+                                                                options: "i"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    },
+                                    filed: {
+                                        $sum: {
+                                            $cond: [
+                                                {
+                                                    $or: [
+                                                        { $ne: [{ $ifNull: ["$details.patent.filingDate", null] }, null] },
+                                                        {
+                                                            $regexMatch: {
+                                                                input: { $ifNull: ["$details.patent.patentStatus", ""] },
+                                                                regex: "filed",
+                                                                options: "i"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    },
+                                    granted: {
+                                        $sum: {
+                                            $cond: [
+                                                {
+                                                    $regexMatch: {
+                                                        input: { $ifNull: ["$details.patent.patentStatus", ""] },
+                                                        regex: "granted",
+                                                        options: "i"
+                                                    }
+                                                },
+                                                1,
+                                                0
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]),
+            Staff.aggregate([
+                {
+                    $lookup: {
+                        from: User.collection.name,
+                        localField: "user",
+                        foreignField: "_id",
+                        as: "userDoc"
+                    }
+                },
+                {
+                    $addFields: {
+                        userDoc: { $arrayElemAt: ["$userDoc", 0] },
+                        resolvedDepartment: {
+                            $trim: {
+                                input: { $ifNull: ["$department", ""] }
+                            }
+                        }
+                    }
+                },
+                {
+                    $match: {
+                        "userDoc.role": "staff",
+                        resolvedDepartment: department
+                    }
+                },
+                {
+                    $count: "count"
+                }
+            ])
+        ]);
+
+        const researchFacet = researchAgg[0] || {
+            overall: [],
+            byCategory: []
+        };
+
+        overall.totalStaff = staffAgg[0]?.count || 0;
+
+        for (const row of researchFacet.overall) {
+            const count = row.count || 0;
+            overall.totalRecords += count;
+            if (row._id === "Submitted") overall.submitted += count;
+            else if (row._id === "Accepted") overall.accepted += count;
+            else if (row._id === "Published") overall.published += count;
+        }
+
+        for (const row of researchFacet.byCategory) {
+            const cat = row._id?.category;
+            const status = row._id?.status;
+            const count = row.count || 0;
+            if (!categories[cat]) continue;
+            categories[cat].total += count;
+            if (status === "Submitted") categories[cat].submitted += count;
+            else if (status === "Accepted") categories[cat].accepted += count;
+            else if (status === "Published") categories[cat].published += count;
+        }
+
+        const journalIdx = researchFacet.journalIndexing?.[0] || {};
+        const conferenceIdx = researchFacet.conferenceIndexing?.[0] || {};
+        const patentFacet = researchFacet.patentStats?.[0] || {};
+
+        const summary = {
+            journal: {
+                ...categories.Journal,
+                scopus: journalIdx.scopus || 0,
+                wos: journalIdx.wos || 0,
+                sci: journalIdx.sci || 0,
+                refereed: journalIdx.refereed || 0
+            },
+            conference: {
+                ...categories.Conference,
+                scopus: conferenceIdx.scopus || 0,
+                wos: conferenceIdx.wos || 0
+            },
+            book: {
+                ...categories["Book Publication"]
+            },
+            bookChapter: {
+                ...categories["Book Chapter"]
+            },
+            patent: {
+                total: patentFacet.total || 0,
+                filed: patentFacet.filed || 0,
+                published: patentFacet.published || 0,
+                granted: patentFacet.granted || 0,
+                accepted: patentFacet.accepted || 0,
+                submitted: patentFacet.submitted || 0,
+                grantedTrackedInSchema: false
+            }
+        };
+
+        return res.status(200).json({
+            message: "Department research analytics retrieved successfully",
+            department,
+            overall,
+            categories,
+            summary,
+            generatedAt: new Date().toISOString()
+        });
+    } catch (error) {
+        console.error("Admin research analytics error:", error.message);
+
+        return res.status(500).json({
+            message: "Unable to retrieve research analytics"
+        });
+    }
+};
+
 const getResearchRecordById = async (req, res) => {
     try {
         const { id } = req.params;
@@ -2180,6 +2548,7 @@ module.exports = {
     getResearchProof,
     downloadFilteredProofs,
     getAllResearchRecords,
+    getAdminResearchAnalytics,
     getResearchRecordById,
     getIndividualResearchReport,
     getDepartmentResearchReport,
