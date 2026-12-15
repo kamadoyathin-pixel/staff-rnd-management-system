@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Chart as ChartJS, ArcElement, Tooltip } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
@@ -16,6 +16,44 @@ const CATEGORIES = [
   { key: "Patent", slug: "patent", label: "Patent" }
 ];
 
+const POLL_INTERVAL_MS = 10000;
+
+function createEmptyCounts() {
+  const empty = {};
+  CATEGORIES.forEach((c) => {
+    empty[c.key] = { submitted: 0, accepted: 0, published: 0 };
+  });
+  return empty;
+}
+
+function buildStaffCounts(records) {
+  const nextCounts = createEmptyCounts();
+  records.forEach((r) => {
+    const bucket = nextCounts[r.category];
+    if (!bucket) return;
+    const st = String(r.status || "").toLowerCase();
+    if (st === "submitted" || st === "accepted" || st === "published") {
+      bucket[st]++;
+    }
+  });
+  return nextCounts;
+}
+
+function buildAdminCounts(categoryMap) {
+  const nextCounts = createEmptyCounts();
+  CATEGORIES.forEach((c) => {
+    const entry = categoryMap?.[c.key];
+    if (entry) {
+      nextCounts[c.key] = {
+        submitted: Number(entry.submitted) || 0,
+        accepted: Number(entry.accepted) || 0,
+        published: Number(entry.published) || 0
+      };
+    }
+  });
+  return nextCounts;
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const { token, user } = getAuth();
@@ -24,8 +62,51 @@ export default function HomePage() {
   const [profile, setProfile] = useState(null);
   const [photoUrl, setPhotoUrl] = useState("");
   const [counts, setCounts] = useState({});
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshError, setRefreshError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+
+  const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const refreshAdminAnalytics = useCallback(async () => {
+    if (!isAdmin || !token || inFlightRef.current) return;
+    inFlightRef.current = true;
+    if (mountedRef.current) setRefreshing(true);
+
+    try {
+      const analyticsData = await apiFetch("/staff/research/analytics");
+      if (!mountedRef.current) return;
+      setCounts(buildAdminCounts(analyticsData.categories));
+      setAnalytics({
+        overall: analyticsData.overall || {
+          totalStaff: 0,
+          totalRecords: 0,
+          submitted: 0,
+          accepted: 0,
+          published: 0
+        },
+        generatedAt: analyticsData.generatedAt || ""
+      });
+      setRefreshError("");
+    } catch (err) {
+      if (mountedRef.current) {
+        setRefreshError(err.message || "Unable to refresh analytics.");
+      }
+    } finally {
+      inFlightRef.current = false;
+      if (mountedRef.current) setRefreshing(false);
+    }
+  }, [isAdmin, token]);
 
   useEffect(() => {
     if (!token || !user) {
@@ -34,53 +115,37 @@ export default function HomePage() {
     }
 
     let cancelled = false;
+    let createdObjectUrl = "";
 
     async function load() {
+      inFlightRef.current = true;
       try {
-        // Item 7: Admin home graph shows all staff records in the department
-        const recordsEndpoint = isAdmin ? "/staff/research/all" : "/staff/research";
-        const [profData, recData] = await Promise.all([
+        const dataEndpoint = isAdmin ? "/staff/research/analytics" : "/staff/research";
+        const [profData, resData] = await Promise.all([
           apiFetch("/staff/profile"),
-          apiFetch(recordsEndpoint)
+          apiFetch(dataEndpoint)
         ]);
 
         if (cancelled) return;
         const p = profData.profile;
         setProfile(p);
 
-        const nextCounts = {};
-        CATEGORIES.forEach((c) => {
-          nextCounts[c.key] = { submitted: 0, accepted: 0, published: 0 };
-        });
-
-        const recs = recData.records || [];
-        console.log("ADMIN DEPARTMENT:", p?.department);
-        console.log("TOTAL RECORDS FROM BACKEND:", recs.length);
-
-        console.table(
-          recs.map((r) => ({
-            title: r.titleOfPaper,
-            category: r.category,
-            status: r.status,
-            staffDepartment: r.staff?.department,
-            adminDepartment: p?.department,
-            departmentMatch:
-              String(r.staff?.department || "").trim().toLowerCase() ===
-              String(p?.department || "").trim().toLowerCase()
-          }))
-        );
-        recs.forEach((r) => {
-          if (isAdmin && p?.department && r.staff?.department && r.staff.department !== p.department) {
-            return;
-          }
-          const bucket = nextCounts[r.category];
-          if (!bucket) return;
-          const st = String(r.status || "").toLowerCase();
-          if (st === "submitted" || st === "accepted" || st === "published") {
-            bucket[st]++;
-          }
-        });
-        setCounts(nextCounts);
+        if (isAdmin) {
+          setCounts(buildAdminCounts(resData.categories));
+          setAnalytics({
+            overall: resData.overall || {
+              totalStaff: 0,
+              totalRecords: 0,
+              submitted: 0,
+              accepted: 0,
+              published: 0
+            },
+            generatedAt: resData.generatedAt || ""
+          });
+          setRefreshError("");
+        } else {
+          setCounts(buildStaffCounts(resData.records || []));
+        }
 
         if (p?.hasProfilePhoto) {
           fetch(`${API_BASE}/staff/profile/photo`, {
@@ -88,13 +153,17 @@ export default function HomePage() {
           })
             .then((res) => (res.ok ? res.blob() : null))
             .then((blob) => {
-              if (blob && !cancelled) setPhotoUrl(URL.createObjectURL(blob));
+              if (blob && !cancelled) {
+                createdObjectUrl = URL.createObjectURL(blob);
+                setPhotoUrl(createdObjectUrl);
+              }
             })
             .catch(() => {});
         }
       } catch (err) {
         if (!cancelled) setError(err.message);
       } finally {
+        inFlightRef.current = false;
         if (!cancelled) setLoading(false);
       }
     }
@@ -102,8 +171,23 @@ export default function HomePage() {
     load();
     return () => {
       cancelled = true;
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
     };
   }, [isAdmin, navigate, token]);
+
+  useEffect(() => {
+    if (!isAdmin || !token || !user) return;
+
+    const intervalId = setInterval(() => {
+      refreshAdminAnalytics();
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [isAdmin, token, refreshAdminAnalytics]);
 
   return (
     <>
@@ -178,16 +262,74 @@ export default function HomePage() {
 
             {/* Research Overview */}
             <section className="card">
-              <div style={{ marginBottom: 18 }}>
-                <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>
-                  {isAdmin ? "Department Research Overview" : "Research Overview"}
-                </h2>
-                <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
-                  {isAdmin
-                    ? `Showing all staff research records in ${profile?.department || "the department"}.`
-                    : "Manage your research publications and achievements."}
-                </p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
+                <div>
+                  <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>
+                    {isAdmin ? "Department Research Overview" : "Research Overview"}
+                  </h2>
+                  {!isAdmin && (
+                    <p style={{ margin: 0, color: "#64748b", fontSize: 13 }}>
+                      Manage your research publications and achievements.
+                    </p>
+                  )}
+                </div>
+
+                {isAdmin && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 12, color: "#64748b" }}>
+                      {analytics?.generatedAt
+                        ? `Updated ${new Date(analytics.generatedAt).toLocaleTimeString()} · Auto-refresh 10s`
+                        : "Auto-refresh 10s"}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-gray"
+                      style={{ padding: "6px 12px", fontSize: 12 }}
+                      onClick={refreshAdminAnalytics}
+                      disabled={refreshing}
+                    >
+                      {refreshing ? "Refreshing..." : "Refresh"}
+                    </button>
+                  </div>
+                )}
               </div>
+
+              {isAdmin && refreshError && (
+                <div className="alert alert-error">{refreshError}</div>
+              )}
+
+              {isAdmin && analytics && (
+                <>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12, marginBottom: 18 }}>
+                    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px" }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Total Staff</div>
+                      <div style={{ fontSize: 22, fontWeight: 700, color: "#0f172a", marginTop: 4 }}>{analytics.overall.totalStaff}</div>
+                    </div>
+                    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: "12px 14px" }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Total Records</div>
+                      <div style={{ fontSize: 22, fontWeight: 700, color: "#2563eb", marginTop: 4 }}>{analytics.overall.totalRecords}</div>
+                    </div>
+                    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderTop: "3px solid #F59E0B", borderRadius: 12, padding: "12px 14px" }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Submitted</div>
+                      <div style={{ fontSize: 22, fontWeight: 700, color: "#b45309", marginTop: 4 }}>{analytics.overall.submitted}</div>
+                    </div>
+                    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderTop: "3px solid #3B82F6", borderRadius: 12, padding: "12px 14px" }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Accepted</div>
+                      <div style={{ fontSize: 22, fontWeight: 700, color: "#1d4ed8", marginTop: 4 }}>{analytics.overall.accepted}</div>
+                    </div>
+                    <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderTop: "3px solid #22C55E", borderRadius: 12, padding: "12px 14px" }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Published</div>
+                      <div style={{ fontSize: 22, fontWeight: 700, color: "#15803d", marginTop: 4 }}>{analytics.overall.published}</div>
+                    </div>
+                  </div>
+
+                  {analytics.overall.totalRecords === 0 && (
+                    <div style={{ padding: "10px 14px", marginBottom: 16, borderRadius: 10, border: "1px dashed #cbd5e1", color: "#64748b", fontSize: 13, textAlign: "center" }}>
+                      No research records found in the database yet.
+                    </div>
+                  )}
+                </>
+              )}
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16 }}>
                 {CATEGORIES.map((cat) => {
@@ -254,22 +396,35 @@ export default function HomePage() {
                       </div>
 
                       <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
-                        <button
-                          type="button"
-                          className="btn btn-blue"
-                          style={{ flex: 1 }}
-                          onClick={() => navigate(`/insert/${cat.slug}`)}
-                        >
-                          + Add
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-gray"
-                          style={{ flex: 1 }}
-                          onClick={() => navigate(`/edit?category=${encodeURIComponent(cat.key)}`)}
-                        >
-                          Edit
-                        </button>
+                        {isAdmin ? (
+                          <button
+                            type="button"
+                            className="btn btn-blue"
+                            style={{ flex: 1 }}
+                            onClick={() => navigate(`/summary/${cat.slug}`)}
+                          >
+                            Summary
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-blue"
+                              style={{ flex: 1 }}
+                              onClick={() => navigate(`/insert/${cat.slug}`)}
+                            >
+                              + Add
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-gray"
+                              style={{ flex: 1 }}
+                              onClick={() => navigate(`/edit?category=${encodeURIComponent(cat.key)}`)}
+                            >
+                              Edit
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   );

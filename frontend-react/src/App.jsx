@@ -8,6 +8,7 @@ import PublicationPage from "./pages/PublicationPage";
 import ReportsPage from "./pages/ReportsPage";
 import AllResearchReportsPage from "./pages/AllResearchReportsPage";
 import StaffManagementPage from "./pages/StaffManagementPage";
+import CategorySummaryPage from "./pages/CategorySummaryPage";
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/all-research" element={<AllResearchReportsPage />} />
         <Route path="/staff-management" element={<StaffManagementPage />} />
+        <Route path="/summary/:category" element={<CategorySummaryPage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
