@@ -23,7 +23,9 @@ export default function InsertionPage() {
 
   const [titleOfPaper, setTitleOfPaper] = useState("");
   const [venueName, setVenueName] = useState(""); // journalName, conferenceName, or bookTitle
-  const [calendarYear, setCalendarYear] = useState(CALENDAR_YEARS[1]); // 2026 default
+  const [calendarYear, setCalendarYear] = useState(
+    CALENDAR_YEARS.find((year) => year.includes("2026")) || CALENDAR_YEARS[0]
+  ); // 2026 default
   const [inventors, setInventors] = useState([""]);
   const [status, setStatus] = useState("In Progress");
   const [loading, setLoading] = useState(Boolean(recordId));
@@ -46,7 +48,10 @@ export default function InsertionPage() {
           return;
         }
         setTitleOfPaper(rec.titleOfPaper || "");
-        setCalendarYear(rec.calendarYear || CALENDAR_YEARS[1]);
+        setCalendarYear(
+          rec.calendarYear ||
+          (CALENDAR_YEARS.find((year) => year.includes("2026")) || CALENDAR_YEARS[0])
+        );
         if (rec.category === "Journal") setVenueName(rec.details?.journal?.journalName || "");
         if (rec.category === "Conference") setVenueName(rec.details?.conference?.conferenceName || "");
         if (rec.category === "Book Chapter") setVenueName(rec.details?.bookChapter?.bookTitle || "");

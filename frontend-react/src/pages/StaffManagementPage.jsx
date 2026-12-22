@@ -50,7 +50,16 @@ export default function StaffManagementPage() {
 
   function openAdd() {
     setEditId("");
-    setForm({ facultyId: "", email: "", password: "", fullName: "", department: "", designation: "", qualification: "", experience: "" });
+    setForm({
+      facultyId: "",
+      email: "",
+      password: "",
+      fullName: "",
+      department: DEPARTMENT,
+      designation: "",
+      qualification: "",
+      experience: ""
+    });
     setShowModal(true);
   }
 
