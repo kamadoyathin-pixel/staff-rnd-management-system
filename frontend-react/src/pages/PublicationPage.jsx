@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import ParticleLoader from "../components/ParticleLoader";
-import { apiFetch, getAuth, ISSUE_YEARS } from "../api";
+import { apiFetch, getAuth, ISSUE_YEARS, MONTHS } from "../api";
 
 const SLUG_MAP = {
   journal: "Journal",
@@ -35,7 +35,8 @@ export default function PublicationPage() {
   const [doi, setDoi] = useState("");
   const [issnIsbn, setIssnIsbn] = useState("");
   const [publisher, setPublisher] = useState("");
-  const [publicationYear, setPublicationYear] = useState(2022);
+  const [publicationMonth, setPublicationMonth] = useState("");
+  const [publicationYear, setPublicationYear] = useState("");
   const [pageNumber, setPageNumber] = useState("");
   const [indexing, setIndexing] = useState([]);
   const [sdgGoals, setSdgGoals] = useState([]);
@@ -75,7 +76,8 @@ export default function PublicationPage() {
         setDoi(d.doi || "");
         setIssnIsbn(d.issn || d.isbn || d.isbnIssn || "");
         setPublisher(d.publisher || "");
-        setPublicationYear(d.publicationYear || 2022);
+        setPublicationMonth(d.publicationMonth || "");
+        setPublicationYear(d.publicationYear || "");
         setPageNumber(d.pageNumber || "");
         setIndexing(d.indexing || []);
         setSdgGoals((d.sdgGoals || []).map(String));
@@ -105,6 +107,9 @@ export default function PublicationPage() {
       return;
     }
 
+    const resolvedPubMonth = Number(publicationMonth) || 12;
+    const resolvedPubYear = Number(publicationYear) || 2000;
+
     const key = CATEGORY_KEYS[category];
     let detailsPayload = {};
     if (category === "Journal") {
@@ -114,7 +119,8 @@ export default function PublicationPage() {
         number: number.trim(),
         doi: doi.trim(),
         issn: issnIsbn.trim(),
-        publicationYear: Number(publicationYear),
+        publicationMonth: resolvedPubMonth,
+        publicationYear: resolvedPubYear,
         pageNumber: pageNumber.trim(),
         indexing,
         sdgGoals
@@ -126,7 +132,8 @@ export default function PublicationPage() {
         number: number.trim(),
         doi: doi.trim(),
         isbn: issnIsbn.trim(),
-        publicationYear: Number(publicationYear),
+        publicationMonth: resolvedPubMonth,
+        publicationYear: resolvedPubYear,
         pageNumber: pageNumber.trim(),
         indexing
       };
@@ -134,14 +141,16 @@ export default function PublicationPage() {
       detailsPayload = {
         isbnIssn: issnIsbn.trim(),
         publisher: publisher.trim(),
-        publicationYear: Number(publicationYear)
+        publicationMonth: resolvedPubMonth,
+        publicationYear: resolvedPubYear
       };
     } else if (category === "Book Chapter") {
       detailsPayload = {
         bookTitle: record.details?.bookChapter?.bookTitle || "",
         isbnIssn: issnIsbn.trim(),
         publisher: publisher.trim(),
-        publicationYear: Number(publicationYear)
+        publicationMonth: resolvedPubMonth,
+        publicationYear: resolvedPubYear
       };
     } else if (category === "Patent") {
       detailsPayload = {
@@ -224,8 +233,16 @@ export default function PublicationPage() {
                         <input type="text" value={issnIsbn} onChange={(e) => setIssnIsbn(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }} />
                       </div>
                       <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Issue (2022-2035)</label>
-                        <select value={publicationYear} onChange={(e) => setPublicationYear(Number(e.target.value))} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Month of Publication</label>
+                        <select value={publicationMonth} onChange={(e) => setPublicationMonth(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                          <option value="">Default (Dec)</option>
+                          {MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Publication</label>
+                        <select value={publicationYear} onChange={(e) => setPublicationYear(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                          <option value="">Default (2000)</option>
                           {ISSUE_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
                         </select>
                       </div>
@@ -275,8 +292,16 @@ export default function PublicationPage() {
                         <input type="text" value={publisher} onChange={(e) => setPublisher(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }} />
                       </div>
                       <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Issue (2022-2035)</label>
-                        <select value={publicationYear} onChange={(e) => setPublicationYear(Number(e.target.value))} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Month of Publication</label>
+                        <select value={publicationMonth} onChange={(e) => setPublicationMonth(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                          <option value="">Default (Dec)</option>
+                          {MONTHS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Publication</label>
+                        <select value={publicationYear} onChange={(e) => setPublicationYear(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
+                          <option value="">Default (2000)</option>
                           {ISSUE_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
                         </select>
                       </div>

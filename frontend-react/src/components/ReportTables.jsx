@@ -1,20 +1,13 @@
-import { API_BASE, getAuth } from "../api";
+import { API_BASE, formatDateToMonthYear, formatRecordPubMonthYear, getAuth } from "../api";
 
-function formatVolNoDoi(d) {
+function formatVolIssuePage(d) {
   if (!d) return "-";
   const parts = [];
   if (d.volume || d.number) parts.push(`${d.volume || ""}${d.number ? `(${d.number})` : ""}`);
-  if (d.publicationYear) parts.push(String(d.publicationYear));
   if (d.pageNumber) parts.push(`pp. ${d.pageNumber}`);
   if (d.issn) parts.push(`ISSN: ${d.issn}`);
   if (d.isbn) parts.push(`ISBN: ${d.isbn}`);
   return parts.length ? parts.join(", ") : "-";
-}
-
-function formatDate(dt) {
-  if (!dt) return "-";
-  const d = new Date(dt);
-  return Number.isNaN(d.getTime()) ? "-" : d.toLocaleDateString("en-GB");
 }
 
 async function viewProof(recordId) {
@@ -85,7 +78,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
     );
   }
 
-  const yrLabel = calendarYearFilter === "ALL" ? "ALL CALENDAR YEARS" : calendarYearFilter;
+  const titleSuffix = calendarYearFilter && calendarYearFilter !== "ALL" ? ` - ${calendarYearFilter}` : "";
   const getFacName = (r) => r.staff?.fullName || fallbackProfile?.fullName || "-";
   const getFacDesig = (r) => r.staff?.designation || fallbackProfile?.designation || "-";
 
@@ -110,7 +103,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
   return (
     <div>
       {journals.length > 0 && (
-        <CollegeSection title={`Journal Publications - ${yrLabel}`}>
+        <CollegeSection title={`Journal Publications${titleSuffix}`}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -119,7 +112,8 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                 <th style={thStyle}>Designation</th>
                 <th style={thStyle}>Title of paper</th>
                 <th style={thStyle}>Name of the Journal</th>
-                <th style={thStyle}>Vol/ Number/ Year of Issue/ Page number</th>
+                <th style={thStyle}>Vol No. / Issue No. / Page Number</th>
+                <th style={thStyle}>Mon and Year of Publication</th>
                 <th style={thStyle}>DOI</th>
                 <th style={thStyle}>International (Scopus / WoS / SCI / Refereed)</th>
                 <th style={thStyle}>SDG Goal</th>
@@ -137,7 +131,8 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                     <td style={tdStyle}>{getFacDesig(r)}</td>
                     <td style={tdStyle}>{r.titleOfPaper}</td>
                     <td style={tdStyle}>{d.journalName || "-"}</td>
-                    <td style={tdStyle}>{formatVolNoDoi(d)}</td>
+                    <td style={tdStyle}>{formatVolIssuePage(d)}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{formatRecordPubMonthYear(r)}</td>
                     <td style={tdStyle}>{d.doi || "-"}</td>
                     <td style={tdStyle}>{(d.indexing || []).join(", ") || "-"}</td>
                     <td style={tdStyle}>{(d.sdgGoals || []).length ? `SDG ${d.sdgGoals.join(",")}` : "-"}</td>
@@ -152,7 +147,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
       )}
 
       {conferences.length > 0 && (
-        <CollegeSection title={`Paper Publication in Conference - ${yrLabel}`}>
+        <CollegeSection title={`Paper Publication in Conference${titleSuffix}`}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -161,7 +156,8 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                 <th style={thStyle}>Designation</th>
                 <th style={thStyle}>Title of the paper</th>
                 <th style={thStyle}>Name of the Conference</th>
-                <th style={thStyle}>Vol/ Number/ Year of Issue/ Page number</th>
+                <th style={thStyle}>Vol No. / Issue No. / Page Number</th>
+                <th style={thStyle}>Mon and Year of Publication</th>
                 <th style={thStyle}>DOI</th>
                 <th style={thStyle}>International (Scopus / WoS / SCI / Refereed)</th>
                 <th style={thStyle}>Status</th>
@@ -178,7 +174,8 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                     <td style={tdStyle}>{getFacDesig(r)}</td>
                     <td style={tdStyle}>{r.titleOfPaper}</td>
                     <td style={tdStyle}>{d.conferenceName || "-"}</td>
-                    <td style={tdStyle}>{formatVolNoDoi(d)}</td>
+                    <td style={tdStyle}>{formatVolIssuePage(d)}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{formatRecordPubMonthYear(r)}</td>
                     <td style={tdStyle}>{d.doi || "-"}</td>
                     <td style={tdStyle}>{(d.indexing || []).join(", ") || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
@@ -193,7 +190,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
 
       {/* Item 10: Book separated from Book Chapter */}
       {books.length > 0 && (
-        <CollegeSection title={`Book Publications - ${yrLabel}`}>
+        <CollegeSection title={`Book Publications${titleSuffix}`}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -202,7 +199,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                 <th style={thStyle}>Title of the Book</th>
                 <th style={thStyle}>ISBN / ISSN Number</th>
                 <th style={thStyle}>Name of the Publisher</th>
-                <th style={thStyle}>Year of Issue</th>
+                <th style={thStyle}>Mon and Year of Publication</th>
                 <th style={thStyle}>Status</th>
                 <th style={thStyle} className="no-print">Proof</th>
               </tr>
@@ -217,7 +214,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                     <td style={tdStyle}>{r.titleOfPaper}</td>
                     <td style={tdStyle}>{d.isbnIssn || "-"}</td>
                     <td style={tdStyle}>{d.publisher || "-"}</td>
-                    <td style={{ ...tdStyle, textAlign: "center" }}>{d.publicationYear || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{formatRecordPubMonthYear(r)}</td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
                     <ProofCell rec={r} />
                   </tr>
@@ -229,7 +226,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
       )}
 
       {bookChapters.length > 0 && (
-        <CollegeSection title={`Book Chapter Publications - ${yrLabel}`}>
+        <CollegeSection title={`Book Chapter Publications${titleSuffix}`}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -239,7 +236,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                 <th style={thStyle}>Title of the Chapter</th>
                 <th style={thStyle}>ISBN / ISSN Number</th>
                 <th style={thStyle}>Name of the Publisher</th>
-                <th style={thStyle}>Year of Issue</th>
+                <th style={thStyle}>Mon and Year of Publication</th>
                 <th style={thStyle}>Status</th>
                 <th style={thStyle} className="no-print">Proof</th>
               </tr>
@@ -255,7 +252,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                     <td style={tdStyle}>{r.titleOfPaper}</td>
                     <td style={tdStyle}>{d.isbnIssn || "-"}</td>
                     <td style={tdStyle}>{d.publisher || "-"}</td>
-                    <td style={{ ...tdStyle, textAlign: "center" }}>{d.publicationYear || "-"}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{formatRecordPubMonthYear(r)}</td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
                     <ProofCell rec={r} />
                   </tr>
@@ -267,7 +264,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
       )}
 
       {patents.length > 0 && (
-        <CollegeSection title={`Patent Published / Granted - ${yrLabel}`}>
+        <CollegeSection title={`Patent Published / Granted${titleSuffix}`}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -276,7 +273,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                 <th style={thStyle}>Title</th>
                 <th style={thStyle}>List of Inventors</th>
                 <th style={thStyle}>Application Number</th>
-                <th style={thStyle}>Application Filing Date</th>
+                <th style={thStyle}>Application Filing (Mon & Year)</th>
                 <th style={thStyle}>Patent Status</th>
                 <th style={thStyle}>Record Status</th>
                 <th style={thStyle} className="no-print">Proof</th>
@@ -294,7 +291,7 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
                       {(d.inventors || []).map((n, idx) => `${idx + 1}. ${n}`).join("\n") || "-"}
                     </td>
                     <td style={tdStyle}>{d.applicationNumber || "-"}</td>
-                    <td style={{ ...tdStyle, textAlign: "center" }}>{formatDate(d.filingDate)}</td>
+                    <td style={{ ...tdStyle, textAlign: "center" }}>{formatDateToMonthYear(d.filingDate)}</td>
                     <td style={tdStyle}>{d.patentStatus || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>{r.status}</td>
                     <ProofCell rec={r} />

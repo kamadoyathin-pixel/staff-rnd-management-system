@@ -7,7 +7,8 @@ const journalDetailsSchema = new mongoose.Schema({
     volume: String,
     number: String,
     doi: String,
-    publicationYear: Number,
+    publicationMonth: { type: Number, min: 1, max: 12, default: 12 },
+    publicationYear: { type: Number, default: 2000 },
     pageNumber: String,
     issn: String,
     indexing: [{
@@ -25,7 +26,8 @@ const conferenceDetailsSchema = new mongoose.Schema({
     number: String,
     doi: String,
     isbn: String,
-    publicationYear: Number,
+    publicationMonth: { type: Number, min: 1, max: 12, default: 12 },
+    publicationYear: { type: Number, default: 2000 },
     pageNumber: String,
     indexing: [{
         type: String,
@@ -38,7 +40,8 @@ const conferenceDetailsSchema = new mongoose.Schema({
 const bookDetailsSchema = new mongoose.Schema({
     isbnIssn: String,
     publisher: String,
-    publicationYear: Number
+    publicationMonth: { type: Number, min: 1, max: 12, default: 12 },
+    publicationYear: { type: Number, default: 2000 }
 }, { _id: false });
 
 
@@ -47,7 +50,8 @@ const bookChapterDetailsSchema = new mongoose.Schema({
     bookTitle: String,
     isbnIssn: String,
     publisher: String,
-    publicationYear: Number
+    publicationMonth: { type: Number, min: 1, max: 12, default: 12 },
+    publicationYear: { type: Number, default: 2000 }
 }, { _id: false });
 
 

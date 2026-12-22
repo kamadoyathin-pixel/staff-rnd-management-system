@@ -3,7 +3,15 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import ParticleLoader from "../components/ParticleLoader";
 import ReportTables from "../components/ReportTables";
-import { apiFetch, CALENDAR_YEARS, getAuth } from "../api";
+import {
+  apiFetch,
+  CALENDAR_YEARS,
+  formatDateToMonthYear,
+  formatRecordPubMonthYear,
+  getAuth,
+  matchesFlexibleSearch,
+  sortRecordsByPubDateDesc
+} from "../api";
 
 export default function ReportsPage() {
   const navigate = useNavigate();
@@ -39,32 +47,34 @@ export default function ReportsPage() {
       .finally(() => setLoading(false));
   }, [navigate, token]);
 
-  const filtered = records.filter((r) => {
-    if (category !== "ALL" && r.category !== category) return false;
-    if (calendarYear !== "ALL" && r.calendarYear !== calendarYear) return false;
-    if (status !== "ALL" && r.status !== status) return false;
-    if (search.trim() && !(r.titleOfPaper || "").toLowerCase().includes(search.trim().toLowerCase())) return false;
-    const eff = new Date(r.updatedAt || r.createdAt);
-    if (startDate && eff < new Date(startDate)) return false;
-    if (endDate) {
-      const e = new Date(endDate);
-      e.setHours(23, 59, 59, 999);
-      if (eff > e) return false;
-    }
-    return true;
-  });
+  const filtered = records
+    .filter((r) => {
+      if (category !== "ALL" && r.category !== category) return false;
+      if (calendarYear !== "ALL" && r.calendarYear !== calendarYear) return false;
+      if (status !== "ALL" && r.status !== status) return false;
+      if (!matchesFlexibleSearch(r, search)) return false;
+      const eff = new Date(r.updatedAt || r.createdAt);
+      if (startDate && eff < new Date(startDate)) return false;
+      if (endDate) {
+        const e = new Date(endDate);
+        e.setHours(23, 59, 59, 999);
+        if (eff > e) return false;
+      }
+      return true;
+    })
+    .sort(sortRecordsByPubDateDesc);
 
   function downloadCsv() {
     if (!filtered.length) return alert("No records to download.");
     const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const headers = ["S.No", "Category", "Calendar Year", "Status", "Title of Paper", "Last Updated"];
+    const headers = ["S.No", "Category", "Mon & Year of Publication", "Status", "Title of Paper", "Last Updated"];
     const rows = filtered.map((r, i) => [
       i + 1,
       r.category,
-      r.calendarYear,
+      formatRecordPubMonthYear(r),
       r.status,
       r.titleOfPaper,
-      new Date(r.updatedAt || r.createdAt).toLocaleDateString("en-GB")
+      formatDateToMonthYear(r.updatedAt || r.createdAt)
     ].map(esc).join(","));
     const blob = new Blob([[headers.map(esc).join(","), ...rows].join("\r\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
@@ -110,7 +120,7 @@ export default function ReportsPage() {
             </select>
             <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} title="From Date (Updated)" style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
             <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} title="To Date (Updated)" style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
-            <input type="text" placeholder="Search title..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
+            <input type="text" placeholder="Search any publication info (2+ chars)..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
           </div>
 
           {error && <div className="alert alert-error">{error}</div>}

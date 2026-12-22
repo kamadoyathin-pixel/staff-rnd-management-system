@@ -853,7 +853,7 @@ const updateMyResearchDetails = async (req, res) => {
                 key: "journal",
                 fields: [
                     "journalName", "volume", "number", "doi",
-                    "publicationYear", "pageNumber", "issn",
+                    "publicationMonth", "publicationYear", "pageNumber", "issn",
                     "indexing", "sdgGoals"
                 ]
             },
@@ -861,21 +861,21 @@ const updateMyResearchDetails = async (req, res) => {
                 key: "conference",
                 fields: [
                     "conferenceName", "volume", "number", "doi",
-                    "isbn", "publicationYear", "pageNumber",
+                    "isbn", "publicationMonth", "publicationYear", "pageNumber",
                     "indexing"
                 ]
             },
             "Book Publication": {
                 key: "book",
                 fields: [
-                    "isbnIssn", "publisher", "publicationYear"
+                    "isbnIssn", "publisher", "publicationMonth", "publicationYear"
                 ]
             },
             "Book Chapter": {
                 key: "bookChapter",
                 fields: [
                     "bookTitle", "isbnIssn", "publisher",
-                    "publicationYear"
+                    "publicationMonth", "publicationYear"
                 ]
             },
             "Patent": {
@@ -966,12 +966,21 @@ const updateMyResearchDetails = async (req, res) => {
         const existingDetails =
             researchRecord.details[categoryConfig.key]?.toObject?.() || {};
 
+        const mergedDetails = {
+            ...existingDetails,
+            ...incomingDetails
+        };
+
+        if (categoryConfig.key !== "patent") {
+            const m = Number(mergedDetails.publicationMonth);
+            const y = Number(mergedDetails.publicationYear);
+            mergedDetails.publicationMonth = Number.isInteger(m) && m >= 1 && m <= 12 ? m : 12;
+            mergedDetails.publicationYear = Number.isInteger(y) && y >= 1900 && y <= 2100 ? y : 2000;
+        }
+
         researchRecord.set(
             `details.${categoryConfig.key}`,
-            {
-                ...existingDetails,
-                ...incomingDetails
-            }
+            mergedDetails
         );
 
         await researchRecord.save();
@@ -2439,14 +2448,15 @@ function buildZipBuffer(entries) {
 
 const downloadFilteredProofs = async (req, res) => {
     try {
-        const { category, department, calendarYear, status, startDate, endDate } = req.query;
+        const { category, department, calendarYear, status, startDate, endDate, fnr, fromMonth, fromYear, toMonth, toYear } = req.query;
         const query = { proof: { $exists: true } };
 
         if (category && category !== "ALL") query.category = category;
         if (calendarYear && calendarYear !== "ALL") query.calendarYear = calendarYear;
         if (status && status !== "ALL") query.status = status;
 
-        if (startDate || endDate) {
+        const isFnr = fnr === "true";
+        if (isFnr && (startDate || endDate)) {
             const dateMatch = {};
             if (startDate) {
                 const s = new Date(startDate);
@@ -2459,7 +2469,7 @@ const downloadFilteredProofs = async (req, res) => {
                     dateMatch.$lte = e;
                 }
             }
-            if (Object.keys(dateMatch).length > 0) query.updatedAt = dateMatch;
+            if (Object.keys(dateMatch).length > 0) query.createdAt = dateMatch;
         }
 
         const records = await ResearchRecord.find(query)
@@ -2470,9 +2480,45 @@ const downloadFilteredProofs = async (req, res) => {
             })
             .lean();
 
-        const filtered = department && department !== "ALL"
-            ? records.filter(r => r.staff?.department === department.trim())
-            : records;
+        const getPubMonthYear = (rec) => {
+            if (rec.category === "Patent") {
+                const dt = rec.details?.patent?.publicationDate || rec.details?.patent?.filingDate;
+                if (dt) {
+                    const d = new Date(dt);
+                    if (!Number.isNaN(d.getTime())) {
+                        return { month: d.getMonth() + 1, year: d.getFullYear() };
+                    }
+                }
+                return { month: 12, year: 2000 };
+            }
+            const keyMap = {
+                "Journal": "journal",
+                "Conference": "conference",
+                "Book Publication": "book",
+                "Book Chapter": "bookChapter"
+            };
+            const d = rec.details?.[keyMap[rec.category]] || {};
+            const m = Number(d.publicationMonth);
+            const y = Number(d.publicationYear);
+            return {
+                month: Number.isInteger(m) && m >= 1 && m <= 12 ? m : 12,
+                year: Number.isInteger(y) && y >= 1900 ? y : 2000
+            };
+        };
+
+        const fromVal = fromYear ? Number(fromYear) * 12 + (Number(fromMonth) || 1) : null;
+        const toVal = toYear ? Number(toYear) * 12 + (Number(toMonth) || 12) : null;
+
+        const filtered = records.filter(r => {
+            if (department && department !== "ALL" && r.staff?.department !== department.trim()) return false;
+            if (!isFnr && (fromVal !== null || toVal !== null)) {
+                const { month, year } = getPubMonthYear(r);
+                const val = year * 12 + month;
+                if (fromVal !== null && val < fromVal) return false;
+                if (toVal !== null && val > toVal) return false;
+            }
+            return true;
+        });
 
         if (filtered.length === 0) {
             return res.status(404).json({ message: "No proof files found for the selected filters" });
