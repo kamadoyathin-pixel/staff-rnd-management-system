@@ -35,7 +35,7 @@ export default function PublicationPage() {
   const [doi, setDoi] = useState("");
   const [issnIsbn, setIssnIsbn] = useState("");
   const [publisher, setPublisher] = useState("");
-  const [publicationYear, setPublicationYear] = useState(2026);
+  const [publicationYear, setPublicationYear] = useState(2022);
   const [pageNumber, setPageNumber] = useState("");
   const [indexing, setIndexing] = useState([]);
   const [sdgGoals, setSdgGoals] = useState([]);
@@ -75,7 +75,7 @@ export default function PublicationPage() {
         setDoi(d.doi || "");
         setIssnIsbn(d.issn || d.isbn || d.isbnIssn || "");
         setPublisher(d.publisher || "");
-        setPublicationYear(d.publicationYear || 2026);
+        setPublicationYear(d.publicationYear || 2022);
         setPageNumber(d.pageNumber || "");
         setIndexing(d.indexing || []);
         setSdgGoals((d.sdgGoals || []).map(String));
@@ -224,7 +224,7 @@ export default function PublicationPage() {
                         <input type="text" value={issnIsbn} onChange={(e) => setIssnIsbn(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }} />
                       </div>
                       <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Issue (2025-2035)</label>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Issue (2022-2035)</label>
                         <select value={publicationYear} onChange={(e) => setPublicationYear(Number(e.target.value))} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
                           {ISSUE_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
                         </select>
@@ -275,7 +275,7 @@ export default function PublicationPage() {
                         <input type="text" value={publisher} onChange={(e) => setPublisher(e.target.value)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }} />
                       </div>
                       <div>
-                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Issue (2025-2035)</label>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 5 }}>Year of Issue (2022-2035)</label>
                         <select value={publicationYear} onChange={(e) => setPublicationYear(Number(e.target.value))} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}>
                           {ISSUE_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
                         </select>
