@@ -16,6 +16,18 @@ const CATEGORIES = [
   { key: "Patent", slug: "patent", label: "Patent" }
 ];
 
+const ADMIN_CATEGORIES = [
+  { key: "Journal", slug: "journal", label: "Journal" },
+  { key: "Conference", slug: "conference", label: "Conference" },
+  {
+    key: "Book/Book Chapter",
+    slug: "book-chapter",
+    label: "Book/Book Chapter",
+    mergeKeys: ["Book Publication", "Book Chapter"]
+  },
+  { key: "Patent", slug: "patent", label: "Patent" }
+];
+
 const POLL_INTERVAL_MS = 10000;
 
 function createEmptyCounts() {
@@ -40,16 +52,21 @@ function buildStaffCounts(records) {
 }
 
 function buildAdminCounts(categoryMap) {
-  const nextCounts = createEmptyCounts();
-  CATEGORIES.forEach((c) => {
-    const entry = categoryMap?.[c.key];
-    if (entry) {
-      nextCounts[c.key] = {
-        submitted: Number(entry.submitted) || 0,
-        accepted: Number(entry.accepted) || 0,
-        published: Number(entry.published) || 0
-      };
-    }
+  const nextCounts = {};
+  ADMIN_CATEGORIES.forEach((c) => {
+    const keys = c.mergeKeys || [c.key];
+    nextCounts[c.key] = keys.reduce(
+      (acc, k) => {
+        const entry = categoryMap?.[k];
+        if (entry) {
+          acc.submitted += Number(entry.submitted) || 0;
+          acc.accepted += Number(entry.accepted) || 0;
+          acc.published += Number(entry.published) || 0;
+        }
+        return acc;
+      },
+      { submitted: 0, accepted: 0, published: 0 }
+    );
   });
   return nextCounts;
 }
@@ -240,23 +257,27 @@ export default function HomePage() {
                   <div style={{ fontWeight: 600 }}>{profile?.fullName || "-"}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-                    {isAdmin ? "Responsibility" : "Designation"}
-                  </div>
-                  <div style={{ fontWeight: 600 }}>{profile?.designation || "-"}</div>
-                </div>
-                <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Department</div>
                   <div style={{ fontWeight: 600 }}>{profile?.department || "-"}</div>
                 </div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Qualification</div>
-                  <div style={{ fontWeight: 600 }}>{profile?.qualification || "-"}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Experience</div>
-                  <div style={{ fontWeight: 600 }}>{profile?.experience ?? "-"} Years</div>
-                </div>
+                {!isAdmin && (
+                  <>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                        Designation
+                      </div>
+                      <div style={{ fontWeight: 600 }}>{profile?.designation || "-"}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Qualification</div>
+                      <div style={{ fontWeight: 600 }}>{profile?.qualification || "-"}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Experience</div>
+                      <div style={{ fontWeight: 600 }}>{profile?.experience ?? "-"} Years</div>
+                    </div>
+                  </>
+                )}
               </div>
             </section>
 
@@ -332,7 +353,7 @@ export default function HomePage() {
               )}
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16 }}>
-                {CATEGORIES.map((cat) => {
+                {(isAdmin ? ADMIN_CATEGORIES : CATEGORIES).map((cat) => {
                   const c = counts[cat.key] || { submitted: 0, accepted: 0, published: 0 };
                   const total = c.submitted + c.accepted + c.published;
 

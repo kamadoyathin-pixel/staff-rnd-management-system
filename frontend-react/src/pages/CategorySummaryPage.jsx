@@ -16,24 +16,78 @@ import { apiFetch, getAuth, getRecordPubMonthYear } from "../api";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-const START_YEAR = 2022;
-const INDEXING_KEYS = ["Scopus", "WoS", "SCI", "Refereed"];
+const START_AY = 2022;
 
 const CATEGORY_META = {
   journal: { key: "Journal", label: "Journal", totalLabel: "Total Journals", detailKey: "journal" },
   conference: { key: "Conference", label: "Conference", totalLabel: "Total Conferences", detailKey: "conference" },
-  book: { key: "Book Publication", label: "Book Publication", totalLabel: "Total Books", detailKey: "book" },
-  "book-chapter": { key: "Book Chapter", label: "Book Chapter", totalLabel: "Total Book Chapters", detailKey: "bookChapter" },
+  book: {
+    key: "Book/Book Chapter",
+    label: "Book/Book Chapter",
+    totalLabel: "Total Books & Chapters",
+    isBookCombined: true,
+    fetchCategories: ["Book Publication", "Book Chapter"]
+  },
+  "book-chapter": {
+    key: "Book/Book Chapter",
+    label: "Book/Book Chapter",
+    totalLabel: "Total Books & Chapters",
+    isBookCombined: true,
+    fetchCategories: ["Book Publication", "Book Chapter"]
+  },
   patent: { key: "Patent", label: "Patent", totalLabel: "Total Patents", detailKey: "patent" }
 };
 
-function computeCategoryStats(categoryKey, records) {
+const barValueLabelPlugin = {
+  id: "barValueLabel",
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = "600 11px sans-serif";
+    ctx.fillStyle = "#334155";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+
+    chart.data.datasets.forEach((dataset, datasetIndex) => {
+      const meta = chart.getDatasetMeta(datasetIndex);
+      if (meta.hidden) return;
+      meta.data.forEach((bar, index) => {
+        const value = dataset.data[index];
+        if (value === null || value === undefined) return;
+        ctx.fillText(String(value), bar.x, bar.y - 4);
+      });
+    });
+    ctx.restore();
+  }
+};
+
+function getCurrentAyStart() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  return m >= 6 ? y : y - 1;
+}
+
+function getRecordAyStart(record) {
+  const { month, year } = getRecordPubMonthYear(record);
+  return month >= 6 ? year : year - 1;
+}
+
+function formatAyShort(startYear) {
+  return `${startYear}-${String(startYear + 1).slice(-2)}`;
+}
+
+function formatAyFull(startYear) {
+  return `${startYear} - ${startYear + 1}`;
+}
+
+function computeCategoryStats(meta, records) {
   const total = records.length;
   const submitted = records.filter((r) => r.status === "Submitted").length;
   const accepted = records.filter((r) => r.status === "Accepted").length;
   const published = records.filter((r) => r.status === "Published").length;
 
-  if (categoryKey === "Journal") {
+  if (meta?.key === "Journal") {
     return {
       total,
       published,
@@ -48,7 +102,7 @@ function computeCategoryStats(categoryKey, records) {
     };
   }
 
-  if (categoryKey === "Conference") {
+  if (meta?.key === "Conference") {
     return {
       total,
       published,
@@ -61,7 +115,7 @@ function computeCategoryStats(categoryKey, records) {
     };
   }
 
-  if (categoryKey === "Patent") {
+  if (meta?.key === "Patent") {
     const filed = records.filter(
       (r) => r.details?.patent?.filingDate != null || /filed/i.test(r.details?.patent?.patentStatus || "")
     ).length;
@@ -104,31 +158,64 @@ function StatCard({ label, value, valueColor = "#0f172a", borderTopColor }) {
   );
 }
 
-function computeYearWiseIndexing(detailKey, records) {
-  const presentYear = new Date().getFullYear();
-  const minYear = Math.min(START_YEAR, presentYear);
+function getAyStartYearsDesc() {
+  const presentAyStart = getCurrentAyStart();
+  const minAyStart = Math.min(START_AY, presentAyStart);
   const yearsDesc = [];
-  for (let y = presentYear; y >= minYear; y -= 1) {
+  for (let y = presentAyStart; y >= minAyStart; y -= 1) {
     yearsDesc.push(y);
   }
+  return yearsDesc;
+}
 
+function computeBookYearRows(records) {
+  const yearsDesc = getAyStartYearsDesc();
   const byYear = {};
   yearsDesc.forEach((y) => {
-    byYear[y] = { year: y, Scopus: 0, WoS: 0, SCI: 0, Refereed: 0, total: 0 };
+    byYear[y] = { ayStart: y, label: formatAyShort(y), books: 0, bookChapters: 0 };
   });
 
   records.forEach((r) => {
-    const { year } = getRecordPubMonthYear(r);
-    if (!byYear[year]) return;
+    const ayStart = getRecordAyStart(r);
+    if (!byYear[ayStart]) return;
+    if (r.category === "Book Publication") byYear[ayStart].books += 1;
+    if (r.category === "Book Chapter") byYear[ayStart].bookChapters += 1;
+  });
+
+  return yearsDesc.map((y) => byYear[y]);
+}
+
+function computeYearWiseIndexing(detailKey, records) {
+  const yearsDesc = getAyStartYearsDesc();
+  const byYear = {};
+  yearsDesc.forEach((y) => {
+    byYear[y] = { ayStart: y, label: formatAyFull(y), Scopus: 0, WoSSCI: 0, Refereed: 0, total: 0 };
+  });
+
+  records.forEach((r) => {
+    const ayStart = getRecordAyStart(r);
+    if (!byYear[ayStart]) return;
     const indexing = r.details?.[detailKey]?.indexing;
     if (!Array.isArray(indexing)) return;
 
-    INDEXING_KEYS.forEach((idxKey) => {
-      if (indexing.includes(idxKey)) {
-        byYear[year][idxKey] += 1;
-        byYear[year].total += 1;
-      }
-    });
+    const hasScopus = indexing.includes("Scopus");
+    const wosCount = indexing.includes("WoS") ? 1 : 0;
+    const sciCount = indexing.includes("SCI") ? 1 : 0;
+    const hasRefereed = indexing.includes("Refereed");
+
+    if (hasScopus) {
+      byYear[ayStart].Scopus += 1;
+      byYear[ayStart].total += 1;
+    }
+    const wosSciAdded = wosCount + sciCount;
+    if (wosSciAdded > 0) {
+      byYear[ayStart].WoSSCI += wosSciAdded;
+      byYear[ayStart].total += wosSciAdded;
+    }
+    if (hasRefereed) {
+      byYear[ayStart].Refereed += 1;
+      byYear[ayStart].total += 1;
+    }
   });
 
   return yearsDesc.map((y) => byYear[y]);
@@ -200,14 +287,25 @@ export default function CategorySummaryPage() {
         }
         setDepartment(dept);
 
-        const params = new URLSearchParams({
-          category: meta.key,
-          department: dept
-        });
-
-        const recData = await apiFetch(`/staff/research/all?${params.toString()}`);
-        if (cancelled) return;
-        setRecords(recData.records || []);
+        if (meta.isBookCombined) {
+          const responses = await Promise.all(
+            meta.fetchCategories.map((cat) => {
+              const params = new URLSearchParams({ category: cat, department: dept });
+              return apiFetch(`/staff/research/all?${params.toString()}`);
+            })
+          );
+          if (cancelled) return;
+          const combined = responses.flatMap((res) => res.records || []);
+          setRecords(combined);
+        } else {
+          const params = new URLSearchParams({
+            category: meta.key,
+            department: dept
+          });
+          const recData = await apiFetch(`/staff/research/all?${params.toString()}`);
+          if (cancelled) return;
+          setRecords(recData.records || []);
+        }
       } catch (err) {
         if (!cancelled) setError(err.message || "Unable to load category summary.");
       } finally {
@@ -221,67 +319,138 @@ export default function CategorySummaryPage() {
     };
   }, [meta, navigate, token]);
 
-  const stats = computeCategoryStats(meta?.key, records);
+  const stats = computeCategoryStats(meta, records);
+
+  const bookRows = useMemo(
+    () => (meta?.isBookCombined ? computeBookYearRows(records) : []),
+    [meta?.isBookCombined, records]
+  );
+
+  const bookTotals = useMemo(
+    () =>
+      bookRows.reduce(
+        (acc, row) => ({
+          books: acc.books + row.books,
+          bookChapters: acc.bookChapters + row.bookChapters
+        }),
+        { books: 0, bookChapters: 0 }
+      ),
+    [bookRows]
+  );
 
   const yearRows = useMemo(
-    () => computeYearWiseIndexing(meta?.detailKey, records),
-    [meta?.detailKey, records]
+    () => (!meta?.isBookCombined ? computeYearWiseIndexing(meta?.detailKey, records) : []),
+    [meta?.isBookCombined, meta?.detailKey, records]
   );
 
   const chartData = useMemo(() => {
-    const ascRows = [...yearRows].reverse();
+    if (meta?.isBookCombined) {
+      return {
+        labels: bookRows.map((row) => row.label),
+        datasets: [
+          {
+            label: "No. of Books",
+            data: bookRows.map((row) => row.books),
+            backgroundColor: "#2563eb",
+            borderRadius: 2,
+            barPercentage: 0.55,
+            categoryPercentage: 0.65
+          },
+          {
+            label: "No. of Book Chapters",
+            data: bookRows.map((row) => row.bookChapters),
+            backgroundColor: "#16a34a",
+            borderRadius: 2,
+            barPercentage: 0.55,
+            categoryPercentage: 0.65
+          }
+        ]
+      };
+    }
+
     return {
-      labels: ascRows.map((row) => String(row.year)),
+      labels: yearRows.map((row) => row.label),
       datasets: [
         {
           label: "Scopus",
-          data: ascRows.map((row) => row.Scopus),
+          data: yearRows.map((row) => row.Scopus),
           backgroundColor: "#2563eb",
-          borderRadius: 4
+          borderRadius: 2,
+          barPercentage: 0.65,
+          categoryPercentage: 0.7
         },
         {
-          label: "WoS",
-          data: ascRows.map((row) => row.WoS),
+          label: "WoS/SCI",
+          data: yearRows.map((row) => row.WoSSCI),
           backgroundColor: "#16a34a",
-          borderRadius: 4
-        },
-        {
-          label: "SCI",
-          data: ascRows.map((row) => row.SCI),
-          backgroundColor: "#f59e0b",
-          borderRadius: 4
+          borderRadius: 2,
+          barPercentage: 0.65,
+          categoryPercentage: 0.7
         },
         {
           label: "Refereed",
-          data: ascRows.map((row) => row.Refereed),
+          data: yearRows.map((row) => row.Refereed),
           backgroundColor: "#8b5cf6",
-          borderRadius: 4
+          borderRadius: 2,
+          barPercentage: 0.65,
+          categoryPercentage: 0.7
         }
       ]
     };
-  }, [yearRows]);
+  }, [meta?.isBookCombined, bookRows, yearRows]);
 
   const chartOptions = useMemo(
     () => ({
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: { top: 20 }
+      },
       plugins: {
-        legend: { position: "top" },
+        legend: {
+          position: "right",
+          labels: {
+            boxWidth: 12,
+            boxHeight: 12,
+            padding: 14,
+            color: "#334155",
+            font: { size: 12 }
+          }
+        },
         title: {
           display: true,
-          text: `${meta?.label || "Publication"} Indexing Trends (${START_YEAR} - ${new Date().getFullYear()})`,
-          font: { size: 15, weight: "bold" },
-          color: "#0f172a"
+          text: meta?.isBookCombined ? "Book / Book Chapter" : meta?.label || "Publication",
+          font: { size: 16, weight: "bold" },
+          color: "#0f172a",
+          padding: { bottom: 14 }
         }
       },
       scales: {
+        x: {
+          grid: { display: false },
+          title: {
+            display: true,
+            text: "Academic Year",
+            color: "#de7047",
+            font: { size: 12, weight: "bold" }
+          },
+          ticks: { color: "#334155", font: { size: 12 } }
+        },
         y: {
           beginAtZero: true,
-          ticks: { precision: 0 }
+          grace: "15%",
+          title: {
+            display: true,
+            text: "Publication",
+            color: "#334155",
+            font: { size: 12, weight: "bold" }
+          },
+          ticks: { precision: 0, color: "#334155", font: { size: 12 } },
+          grid: { color: "#cbd5e1" }
         }
       }
     }),
-    [meta?.label]
+    [meta?.isBookCombined, meta?.label]
   );
 
   return (
@@ -349,40 +518,77 @@ export default function CategorySummaryPage() {
                 </div>
               )}
 
-              {/* 4. Year-wise indexing summary table */}
-              <div style={{ marginTop: 22 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 10 }}>
-                  Year-wise Indexing Summary ({START_YEAR} – {new Date().getFullYear()})
-                </div>
-                <div style={{ overflowX: "auto", border: "1px solid #e2e8f0", borderRadius: 12 }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                    <thead>
-                      <tr>
-                        <th style={thStyle}>Year</th>
-                        <th style={thStyle}>Scopus</th>
-                        <th style={thStyle}>WoS</th>
-                        <th style={thStyle}>SCI</th>
-                        <th style={thStyle}>Refereed</th>
-                        <th style={thStyle}>Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {yearRows.map((row) => (
-                        <tr key={row.year}>
-                          <td style={{ ...tdStyle, fontWeight: 700 }}>{row.year}</td>
-                          <td style={tdStyle}>{formatCountCell(row.Scopus)}</td>
-                          <td style={tdStyle}>{formatCountCell(row.WoS)}</td>
-                          <td style={tdStyle}>{formatCountCell(row.SCI)}</td>
-                          <td style={tdStyle}>{formatCountCell(row.Refereed)}</td>
-                          <td style={{ ...tdStyle, fontWeight: 700 }}>{formatCountCell(row.total)}</td>
+              {/* 4. Year-wise summary table */}
+              {meta.isBookCombined ? (
+                <div style={{ marginTop: 22 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", textAlign: "center", marginBottom: 12, letterSpacing: "0.02em" }}>
+                    BOOK / BOOK CHAPTER PUBLICATIONS
+                  </div>
+                  <div style={{ overflowX: "auto", border: "1px solid #cbd5e1", borderRadius: 10 }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                      <thead>
+                        <tr>
+                          <th style={{ ...thStyle, borderRight: "1px solid #cbd5e1", textTransform: "none", fontSize: 13 }}>Academic Year</th>
+                          <th style={{ ...thStyle, borderRight: "1px solid #cbd5e1", textTransform: "none", fontSize: 13 }}>No. of Books</th>
+                          <th style={{ ...thStyle, textTransform: "none", fontSize: 13 }}>No. of Book Chapters</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {bookRows.map((row) => (
+                          <tr key={row.ayStart}>
+                            <td style={{ ...tdStyle, borderRight: "1px solid #cbd5e1", fontWeight: 600 }}>{row.label}</td>
+                            <td style={{ ...tdStyle, borderRight: "1px solid #cbd5e1" }}>{row.books}</td>
+                            <td style={tdStyle}>{row.bookChapters}</td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td style={{ ...tdStyle, borderRight: "1px solid #cbd5e1", borderBottom: "none", fontWeight: 700, background: "#f8fafc" }}>
+                            Total
+                          </td>
+                          <td style={{ ...tdStyle, borderRight: "1px solid #cbd5e1", borderBottom: "none", fontWeight: 700, background: "#f8fafc" }}>
+                            {bookTotals.books}
+                          </td>
+                          <td style={{ ...tdStyle, borderBottom: "none", fontWeight: 700, background: "#f8fafc" }}>
+                            {bookTotals.bookChapters}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div style={{ marginTop: 22 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 10 }}>
+                    Year-wise Indexing Summary ({formatAyFull(START_AY)} – {formatAyFull(getCurrentAyStart())})
+                  </div>
+                  <div style={{ overflowX: "auto", border: "1px solid #e2e8f0", borderRadius: 12 }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                      <thead>
+                        <tr>
+                          <th style={thStyle}>Academic Year</th>
+                          <th style={thStyle}>Scopus</th>
+                          <th style={thStyle}>WoS/SCI</th>
+                          <th style={thStyle}>Refereed</th>
+                          <th style={thStyle}>Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {yearRows.map((row) => (
+                          <tr key={row.ayStart}>
+                            <td style={{ ...tdStyle, fontWeight: 700 }}>{row.label}</td>
+                            <td style={tdStyle}>{formatCountCell(row.Scopus)}</td>
+                            <td style={tdStyle}>{formatCountCell(row.WoSSCI)}</td>
+                            <td style={tdStyle}>{formatCountCell(row.Refereed)}</td>
+                            <td style={{ ...tdStyle, fontWeight: 700 }}>{formatCountCell(row.total)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
-              {/* 5. Bar chart (2022 to present) */}
+              {/* 5. Bar chart */}
               <div
                 style={{
                   marginTop: 24,
@@ -393,7 +599,7 @@ export default function CategorySummaryPage() {
                 }}
               >
                 <div style={{ height: 340 }}>
-                  <Bar data={chartData} options={chartOptions} />
+                  <Bar data={chartData} options={chartOptions} plugins={[barValueLabelPlugin]} />
                 </div>
               </div>
             </>

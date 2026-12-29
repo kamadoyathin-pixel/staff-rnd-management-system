@@ -148,10 +148,9 @@ export default function ReportTables({
               <tr>
                 <th style={thStyle}>S.No</th>
                 <th style={thStyle}>Publication Category</th>
-                <th style={thStyle}>Submitted</th>
                 <th style={thStyle}>Accepted</th>
                 <th style={thStyle}>Published</th>
-                <th style={thStyle}>Total</th>
+                <th style={thStyle}>Total publication</th>
               </tr>
             </thead>
             <tbody>
@@ -159,7 +158,6 @@ export default function ReportTables({
                 <tr key={row.key}>
                   <td style={{ ...tdStyle, textAlign: "center" }}>{idx + 1}</td>
                   <td style={{ ...tdStyle, fontWeight: 700 }}>{row.label}</td>
-                  <td style={{ ...tdStyle, textAlign: "center" }}>{row.submitted}</td>
                   <td style={{ ...tdStyle, textAlign: "center" }}>{row.accepted}</td>
                   <td style={{ ...tdStyle, textAlign: "center" }}>{row.published}</td>
                   <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700 }}>{row.total}</td>
@@ -168,9 +166,6 @@ export default function ReportTables({
               <tr>
                 <td colSpan={2} style={{ ...tdStyle, textAlign: "right", fontWeight: 700, background: "#f1f5f9" }}>
                   Grand Total
-                </td>
-                <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700, background: "#f1f5f9" }}>
-                  {grandTotals.submitted}
                 </td>
                 <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700, background: "#f1f5f9" }}>
                   {grandTotals.accepted}
