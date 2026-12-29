@@ -83,6 +83,15 @@ export default function AllResearchReportsPage() {
   const reportRangeLabel = (() => {
     if (fnrEnabled) return "";
     if (fromYear && toYear) {
+      const fYear = Number(fromYear);
+      const tYear = Number(toYear);
+      if (String(fromMonth) === "6" && String(toMonth) === "5" && tYear > fYear) {
+        const ayParts = [];
+        for (let y = fYear; y < tYear; y += 1) {
+          ayParts.push(`${y} - ${String(y + 1).slice(-2)}`);
+        }
+        return `AY : ${ayParts.join(" & ")}`;
+      }
       return `${formatMonthYear(fromMonth || 1, fromYear)} to ${formatMonthYear(toMonth || 12, toYear)}`;
     }
     if (fromYear) return `From ${formatMonthYear(fromMonth || 1, fromYear)}`;
