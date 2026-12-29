@@ -69,7 +69,20 @@ function CollegeSection({ title, children }) {
 const thStyle = { border: "1px solid #334155", padding: "7px 9px", background: "#f1f5f9", textAlign: "center", fontFamily: "'Times New Roman', serif", fontSize: 13 };
 const tdStyle = { border: "1px solid #334155", padding: "7px 9px", verticalAlign: "top", fontFamily: "'Times New Roman', serif", fontSize: 13 };
 
-export default function ReportTables({ records, calendarYearFilter, fallbackProfile }) {
+const SUMMARY_CATEGORIES = [
+  { key: "Journal", label: "Journal" },
+  { key: "Conference", label: "Conference" },
+  { key: "Book Publication", label: "Book Publication" },
+  { key: "Book Chapter", label: "Book Chapter" },
+  { key: "Patent", label: "Patent" }
+];
+
+export default function ReportTables({
+  records,
+  calendarYearFilter,
+  fallbackProfile,
+  showSummaryFirstPage = false
+}) {
   if (!records.length) {
     return (
       <div style={{ padding: 32, textAlign: "center", color: "#64748b", border: "1px dashed #cbd5e1", borderRadius: 12 }}>
@@ -88,6 +101,32 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
   const bookChapters = records.filter((r) => r.category === "Book Chapter");
   const patents = records.filter((r) => r.category === "Patent");
 
+  const summaryRows = showSummaryFirstPage
+    ? SUMMARY_CATEGORIES.map((cat) => {
+        const catRecords = records.filter((r) => r.category === cat.key);
+        const submitted = catRecords.filter((r) => r.status === "Submitted").length;
+        const accepted = catRecords.filter((r) => r.status === "Accepted").length;
+        const published = catRecords.filter((r) => r.status === "Published").length;
+        return {
+          ...cat,
+          submitted,
+          accepted,
+          published,
+          total: catRecords.length
+        };
+      })
+    : [];
+
+  const grandTotals = summaryRows.reduce(
+    (acc, row) => ({
+      submitted: acc.submitted + row.submitted,
+      accepted: acc.accepted + row.accepted,
+      published: acc.published + row.published,
+      total: acc.total + row.total
+    }),
+    { submitted: 0, accepted: 0, published: 0, total: 0 }
+  );
+
   const ProofCell = ({ rec }) => (
     <td style={{ ...tdStyle, textAlign: "center" }} className="no-print">
       {rec.proof ? (
@@ -102,6 +141,51 @@ export default function ReportTables({ records, calendarYearFilter, fallbackProf
 
   return (
     <div>
+      {showSummaryFirstPage && (
+        <CollegeSection title={`Research Publications Summary${titleSuffix}`}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={thStyle}>S.No</th>
+                <th style={thStyle}>Publication Category</th>
+                <th style={thStyle}>Submitted</th>
+                <th style={thStyle}>Accepted</th>
+                <th style={thStyle}>Published</th>
+                <th style={thStyle}>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summaryRows.map((row, idx) => (
+                <tr key={row.key}>
+                  <td style={{ ...tdStyle, textAlign: "center" }}>{idx + 1}</td>
+                  <td style={{ ...tdStyle, fontWeight: 700 }}>{row.label}</td>
+                  <td style={{ ...tdStyle, textAlign: "center" }}>{row.submitted}</td>
+                  <td style={{ ...tdStyle, textAlign: "center" }}>{row.accepted}</td>
+                  <td style={{ ...tdStyle, textAlign: "center" }}>{row.published}</td>
+                  <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700 }}>{row.total}</td>
+                </tr>
+              ))}
+              <tr>
+                <td colSpan={2} style={{ ...tdStyle, textAlign: "right", fontWeight: 700, background: "#f1f5f9" }}>
+                  Grand Total
+                </td>
+                <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700, background: "#f1f5f9" }}>
+                  {grandTotals.submitted}
+                </td>
+                <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700, background: "#f1f5f9" }}>
+                  {grandTotals.accepted}
+                </td>
+                <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700, background: "#f1f5f9" }}>
+                  {grandTotals.published}
+                </td>
+                <td style={{ ...tdStyle, textAlign: "center", fontWeight: 700, background: "#f1f5f9" }}>
+                  {grandTotals.total}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </CollegeSection>
+      )}
       {journals.length > 0 && (
         <CollegeSection title={`Journal Publications${titleSuffix}`}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>

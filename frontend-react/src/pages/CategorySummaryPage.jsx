@@ -1,15 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend
+} from "chart.js";
+import { Bar } from "react-chartjs-2";
 import Navbar from "../components/Navbar";
 import ParticleLoader from "../components/ParticleLoader";
-import { API_BASE, apiFetch, getAuth } from "../api";
+import { apiFetch, getAuth, getRecordPubMonthYear } from "../api";
+
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+
+const START_YEAR = 2022;
+const INDEXING_KEYS = ["Scopus", "WoS", "SCI", "Refereed"];
 
 const CATEGORY_META = {
-  journal: { key: "Journal", label: "Journal", totalLabel: "Total Journals" },
-  conference: { key: "Conference", label: "Conference", totalLabel: "Total Conferences" },
-  book: { key: "Book Publication", label: "Book Publication", totalLabel: "Total Books" },
-  "book-chapter": { key: "Book Chapter", label: "Book Chapter", totalLabel: "Total Book Chapters" },
-  patent: { key: "Patent", label: "Patent", totalLabel: "Total Patents" }
+  journal: { key: "Journal", label: "Journal", totalLabel: "Total Journals", detailKey: "journal" },
+  conference: { key: "Conference", label: "Conference", totalLabel: "Total Conferences", detailKey: "conference" },
+  book: { key: "Book Publication", label: "Book Publication", totalLabel: "Total Books", detailKey: "book" },
+  "book-chapter": { key: "Book Chapter", label: "Book Chapter", totalLabel: "Total Book Chapters", detailKey: "bookChapter" },
+  patent: { key: "Patent", label: "Patent", totalLabel: "Total Patents", detailKey: "patent" }
 };
 
 function computeCategoryStats(categoryKey, records) {
@@ -89,48 +104,58 @@ function StatCard({ label, value, valueColor = "#0f172a", borderTopColor }) {
   );
 }
 
-function formatDate(dt) {
-  if (!dt) return "-";
-  const d = new Date(dt);
-  return Number.isNaN(d.getTime()) ? "-" : d.toLocaleDateString("en-GB");
+function computeYearWiseIndexing(detailKey, records) {
+  const presentYear = new Date().getFullYear();
+  const minYear = Math.min(START_YEAR, presentYear);
+  const yearsDesc = [];
+  for (let y = presentYear; y >= minYear; y -= 1) {
+    yearsDesc.push(y);
+  }
+
+  const byYear = {};
+  yearsDesc.forEach((y) => {
+    byYear[y] = { year: y, Scopus: 0, WoS: 0, SCI: 0, Refereed: 0, total: 0 };
+  });
+
+  records.forEach((r) => {
+    const { year } = getRecordPubMonthYear(r);
+    if (!byYear[year]) return;
+    const indexing = r.details?.[detailKey]?.indexing;
+    if (!Array.isArray(indexing)) return;
+
+    INDEXING_KEYS.forEach((idxKey) => {
+      if (indexing.includes(idxKey)) {
+        byYear[year][idxKey] += 1;
+        byYear[year].total += 1;
+      }
+    });
+  });
+
+  return yearsDesc.map((y) => byYear[y]);
 }
 
-function formatVolIssuePages(d) {
-  if (!d) return "-";
-  const parts = [];
-  if (d.volume || d.number) {
-    parts.push(`${d.volume || ""}${d.number ? `(${d.number})` : ""}`);
-  }
-  if (d.pageNumber) parts.push(`pp. ${d.pageNumber}`);
-  return parts.length ? parts.join(", ") : "-";
-}
-
-function getStatusBadgeStyle(status) {
-  if (status === "Published") {
-    return { background: "#dcfce7", color: "#166534" };
-  }
-  if (status === "Accepted") {
-    return { background: "#dbeafe", color: "#1d4ed8" };
-  }
-  return { background: "#fef3c7", color: "#b45309" };
+function formatCountCell(val) {
+  return val > 0 ? val : "-";
 }
 
 const thStyle = {
-  padding: "10px 12px",
+  padding: "10px 14px",
   borderBottom: "1px solid #e2e8f0",
   background: "#f8fafc",
-  textAlign: "left",
+  textAlign: "center",
   fontSize: 12,
   fontWeight: 700,
   color: "#475569",
+  textTransform: "uppercase",
   whiteSpace: "nowrap"
 };
 
 const tdStyle = {
-  padding: "10px 12px",
+  padding: "10px 14px",
   borderBottom: "1px solid #e2e8f0",
-  verticalAlign: "top",
-  fontSize: 13
+  textAlign: "center",
+  fontSize: 14,
+  color: "#0f172a"
 };
 
 export default function CategorySummaryPage() {
@@ -142,8 +167,6 @@ export default function CategorySummaryPage() {
 
   const [department, setDepartment] = useState("");
   const [records, setRecords] = useState([]);
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -198,43 +221,68 @@ export default function CategorySummaryPage() {
     };
   }, [meta, navigate, token]);
 
-  async function handleViewProof(recordId) {
-    try {
-      const res = await fetch(`${API_BASE}/staff/research/${encodeURIComponent(recordId)}/proof`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error("Unable to load proof file.");
-      const blob = await res.blob();
-      window.open(URL.createObjectURL(blob), "_blank", "noopener");
-    } catch (err) {
-      alert(err.message);
-    }
-  }
-
-  const filtered = records.filter((r) => {
-    if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      const hay = [
-        r.titleOfPaper,
-        r.staff?.fullName,
-        r.staff?.user?.facultyId,
-        r.details?.journal?.journalName,
-        r.details?.conference?.conferenceName,
-        r.details?.book?.publisher,
-        r.details?.bookChapter?.bookTitle,
-        r.details?.bookChapter?.publisher,
-        r.details?.patent?.applicationNumber
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
   const stats = computeCategoryStats(meta?.key, records);
+
+  const yearRows = useMemo(
+    () => computeYearWiseIndexing(meta?.detailKey, records),
+    [meta?.detailKey, records]
+  );
+
+  const chartData = useMemo(() => {
+    const ascRows = [...yearRows].reverse();
+    return {
+      labels: ascRows.map((row) => String(row.year)),
+      datasets: [
+        {
+          label: "Scopus",
+          data: ascRows.map((row) => row.Scopus),
+          backgroundColor: "#2563eb",
+          borderRadius: 4
+        },
+        {
+          label: "WoS",
+          data: ascRows.map((row) => row.WoS),
+          backgroundColor: "#16a34a",
+          borderRadius: 4
+        },
+        {
+          label: "SCI",
+          data: ascRows.map((row) => row.SCI),
+          backgroundColor: "#f59e0b",
+          borderRadius: 4
+        },
+        {
+          label: "Refereed",
+          data: ascRows.map((row) => row.Refereed),
+          backgroundColor: "#8b5cf6",
+          borderRadius: 4
+        }
+      ]
+    };
+  }, [yearRows]);
+
+  const chartOptions = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "top" },
+        title: {
+          display: true,
+          text: `${meta?.label || "Publication"} Indexing Trends (${START_YEAR} - ${new Date().getFullYear()})`,
+          font: { size: 15, weight: "bold" },
+          color: "#0f172a"
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 }
+        }
+      }
+    }),
+    [meta?.label]
+  );
 
   return (
     <>
@@ -301,207 +349,53 @@ export default function CategorySummaryPage() {
                 </div>
               )}
 
-              {/* 4. Search and status filters */}
-
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-                <input
-                  type="text"
-                  placeholder="Search by title, faculty name, or faculty ID..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{ flex: 1, minWidth: 220, padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }}
-                />
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }}
-                >
-                  <option value="ALL">All Statuses</option>
-                  <option value="Submitted">Submitted</option>
-                  <option value="Accepted">Accepted</option>
-                  <option value="Published">Published</option>
-                </select>
-              </div>
-
-              {filtered.length === 0 ? (
-                <div style={{ padding: 28, border: "1px dashed #cbd5e1", borderRadius: 12, textAlign: "center", color: "#64748b", fontSize: 14 }}>
-                  No {meta.label.toLowerCase()} records found for {department}.
+              {/* 4. Year-wise indexing summary table */}
+              <div style={{ marginTop: 22 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", marginBottom: 10 }}>
+                  Year-wise Indexing Summary ({START_YEAR} – {new Date().getFullYear()})
                 </div>
-              ) : (
                 <div style={{ overflowX: "auto", border: "1px solid #e2e8f0", borderRadius: 12 }}>
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
                       <tr>
-                        <th style={thStyle}>S.No</th>
-                        <th style={thStyle}>Faculty Name</th>
-                        <th style={thStyle}>Faculty ID</th>
-
-                        {meta.key === "Journal" && (
-                          <>
-                            <th style={thStyle}>Title of Paper</th>
-                            <th style={thStyle}>Journal Name</th>
-                            <th style={thStyle}>Vol / Issue / Pages</th>
-                            <th style={thStyle}>ISSN</th>
-                            <th style={thStyle}>DOI</th>
-                            <th style={thStyle}>Publication Year</th>
-                            <th style={thStyle}>Indexing</th>
-                            <th style={thStyle}>SDG Goals</th>
-                          </>
-                        )}
-
-                        {meta.key === "Conference" && (
-                          <>
-                            <th style={thStyle}>Title of Paper</th>
-                            <th style={thStyle}>Conference Name</th>
-                            <th style={thStyle}>Vol / Issue / Pages</th>
-                            <th style={thStyle}>ISBN</th>
-                            <th style={thStyle}>DOI</th>
-                            <th style={thStyle}>Publication Year</th>
-                            <th style={thStyle}>Indexing</th>
-                          </>
-                        )}
-
-                        {meta.key === "Book Publication" && (
-                          <>
-                            <th style={thStyle}>Title of Book</th>
-                            <th style={thStyle}>Publisher</th>
-                            <th style={thStyle}>ISBN / ISSN</th>
-                            <th style={thStyle}>Publication Year</th>
-                          </>
-                        )}
-
-                        {meta.key === "Book Chapter" && (
-                          <>
-                            <th style={thStyle}>Title of Chapter</th>
-                            <th style={thStyle}>Book Title</th>
-                            <th style={thStyle}>Publisher</th>
-                            <th style={thStyle}>ISBN / ISSN</th>
-                            <th style={thStyle}>Publication Year</th>
-                          </>
-                        )}
-
-                        {meta.key === "Patent" && (
-                          <>
-                            <th style={thStyle}>Patent Title</th>
-                            <th style={thStyle}>Inventors</th>
-                            <th style={thStyle}>Application No.</th>
-                            <th style={thStyle}>Filing Date</th>
-                            <th style={thStyle}>Publication Date</th>
-                            <th style={thStyle}>Patent Status</th>
-                          </>
-                        )}
-
-                        <th style={thStyle}>Calendar Year</th>
-                        <th style={thStyle}>Status</th>
-                        <th style={thStyle}>Proof</th>
+                        <th style={thStyle}>Year</th>
+                        <th style={thStyle}>Scopus</th>
+                        <th style={thStyle}>WoS</th>
+                        <th style={thStyle}>SCI</th>
+                        <th style={thStyle}>Refereed</th>
+                        <th style={thStyle}>Total</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filtered.map((r, idx) => {
-                        const badge = getStatusBadgeStyle(r.status);
-                        const j = r.details?.journal || {};
-                        const c = r.details?.conference || {};
-                        const b = r.details?.book || {};
-                        const bc = r.details?.bookChapter || {};
-                        const p = r.details?.patent || {};
-
-                        return (
-                          <tr key={r._id}>
-                            <td style={tdStyle}>{idx + 1}</td>
-                            <td style={{ ...tdStyle, fontWeight: 600 }}>{r.staff?.fullName || "-"}</td>
-                            <td style={tdStyle}>{r.staff?.user?.facultyId || "-"}</td>
-
-                            {meta.key === "Journal" && (
-                              <>
-                                <td style={tdStyle}>{r.titleOfPaper || "-"}</td>
-                                <td style={tdStyle}>{j.journalName || "-"}</td>
-                                <td style={tdStyle}>{formatVolIssuePages(j)}</td>
-                                <td style={tdStyle}>{j.issn || "-"}</td>
-                                <td style={tdStyle}>{j.doi || "-"}</td>
-                                <td style={tdStyle}>{j.publicationYear || "-"}</td>
-                                <td style={tdStyle}>{(j.indexing || []).join(", ") || "-"}</td>
-                                <td style={tdStyle}>{(j.sdgGoals || []).length ? `SDG ${j.sdgGoals.join(", ")}` : "-"}</td>
-                              </>
-                            )}
-
-                            {meta.key === "Conference" && (
-                              <>
-                                <td style={tdStyle}>{r.titleOfPaper || "-"}</td>
-                                <td style={tdStyle}>{c.conferenceName || "-"}</td>
-                                <td style={tdStyle}>{formatVolIssuePages(c)}</td>
-                                <td style={tdStyle}>{c.isbn || "-"}</td>
-                                <td style={tdStyle}>{c.doi || "-"}</td>
-                                <td style={tdStyle}>{c.publicationYear || "-"}</td>
-                                <td style={tdStyle}>{(c.indexing || []).join(", ") || "-"}</td>
-                              </>
-                            )}
-
-                            {meta.key === "Book Publication" && (
-                              <>
-                                <td style={tdStyle}>{r.titleOfPaper || "-"}</td>
-                                <td style={tdStyle}>{b.publisher || "-"}</td>
-                                <td style={tdStyle}>{b.isbnIssn || "-"}</td>
-                                <td style={tdStyle}>{b.publicationYear || "-"}</td>
-                              </>
-                            )}
-
-                            {meta.key === "Book Chapter" && (
-                              <>
-                                <td style={tdStyle}>{r.titleOfPaper || "-"}</td>
-                                <td style={tdStyle}>{bc.bookTitle || "-"}</td>
-                                <td style={tdStyle}>{bc.publisher || "-"}</td>
-                                <td style={tdStyle}>{bc.isbnIssn || "-"}</td>
-                                <td style={tdStyle}>{bc.publicationYear || "-"}</td>
-                              </>
-                            )}
-
-                            {meta.key === "Patent" && (
-                              <>
-                                <td style={tdStyle}>{r.titleOfPaper || "-"}</td>
-                                <td style={tdStyle}>{(p.inventors || []).join(", ") || "-"}</td>
-                                <td style={tdStyle}>{p.applicationNumber || "-"}</td>
-                                <td style={tdStyle}>{formatDate(p.filingDate)}</td>
-                                <td style={tdStyle}>{formatDate(p.publicationDate)}</td>
-                                <td style={tdStyle}>{p.patentStatus || "-"}</td>
-                              </>
-                            )}
-
-                            <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{r.calendarYear || "-"}</td>
-                            <td style={tdStyle}>
-                              <span
-                                style={{
-                                  display: "inline-block",
-                                  padding: "3px 9px",
-                                  borderRadius: 12,
-                                  fontSize: 12,
-                                  fontWeight: 700,
-                                  ...badge
-                                }}
-                              >
-                                {r.status}
-                              </span>
-                            </td>
-                            <td style={tdStyle}>
-                              {r.proof ? (
-                                <button
-                                  type="button"
-                                  className="btn btn-blue"
-                                  style={{ padding: "4px 10px", fontSize: 11 }}
-                                  onClick={() => handleViewProof(r._id)}
-                                >
-                                  View Proof
-                                </button>
-                              ) : (
-                                <span style={{ color: "#64748b", fontSize: 12 }}>Not Uploaded</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {yearRows.map((row) => (
+                        <tr key={row.year}>
+                          <td style={{ ...tdStyle, fontWeight: 700 }}>{row.year}</td>
+                          <td style={tdStyle}>{formatCountCell(row.Scopus)}</td>
+                          <td style={tdStyle}>{formatCountCell(row.WoS)}</td>
+                          <td style={tdStyle}>{formatCountCell(row.SCI)}</td>
+                          <td style={tdStyle}>{formatCountCell(row.Refereed)}</td>
+                          <td style={{ ...tdStyle, fontWeight: 700 }}>{formatCountCell(row.total)}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
-              )}
+              </div>
+
+              {/* 5. Bar chart (2022 to present) */}
+              <div
+                style={{
+                  marginTop: 24,
+                  padding: 18,
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 12,
+                  background: "#ffffff"
+                }}
+              >
+                <div style={{ height: 340 }}>
+                  <Bar data={chartData} options={chartOptions} />
+                </div>
+              </div>
             </>
           )}
         </section>

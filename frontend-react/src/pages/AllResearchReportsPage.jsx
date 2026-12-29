@@ -250,7 +250,7 @@ export default function AllResearchReportsPage() {
             <ParticleLoader message="Loading institutional research records..." />
           ) : (
             <div id="report-print-area">
-              <ReportTables records={filtered} calendarYearFilter={reportRangeLabel} />
+              <ReportTables records={filtered} calendarYearFilter={reportRangeLabel} showSummaryFirstPage />
             </div>
           )}
         </section>
