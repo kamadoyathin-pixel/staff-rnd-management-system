@@ -215,25 +215,196 @@ export default function StaffManagementPage() {
       </main>
 
       {showModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2000, padding: 16 }}>
-          <div className="card" style={{ width: "min(520px, 100%)", padding: 24 }}>
-            <h2 style={{ margin: "0 0 14px" }}>{editId ? "Edit Staff" : "Add New Staff"}</h2>
-            <form onSubmit={handleSave} style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 12 }}>
-              <input type="text" placeholder="Faculty ID" value={form.facultyId} onChange={(e) => setForm({ ...form, facultyId: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
-              <input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 2000,
+            padding: 16
+          }}
+        >
+          <div
+            className="card"
+            style={{
+              width: "min(640px, 100%)",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: 28
+            }}
+          >
+            <div style={{ paddingBottom: 14, marginBottom: 18, borderBottom: "1px solid #e2e8f0" }}>
+              <h2 style={{ margin: "0 0 4px", fontSize: 20, color: "#0f172a" }}>
+                {editId ? "Edit Faculty / Staff" : "Add New Faculty / Staff"}
+              </h2>
+              <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                {editId ? "Update faculty account and profile details." : "Create a new faculty account and profile."}
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleSave}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                gap: 16
+              }}
+            >
+              <div>
+                <label
+                  htmlFor="staff-faculty-id"
+                  style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                >
+                  Faculty ID
+                </label>
+                <input
+                  id="staff-faculty-id"
+                  type="text"
+                  placeholder="e.g. C1666"
+                  value={form.facultyId}
+                  onChange={(e) => setForm({ ...form, facultyId: e.target.value })}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="staff-email"
+                  style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                >
+                  Email Address
+                </label>
+                <input
+                  id="staff-email"
+                  type="email"
+                  placeholder="e.g. faculty@kce.ac.in"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                />
+              </div>
+
               {!editId && (
-                <input type="password" placeholder="Password (min 8 chars)" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required style={{ gridColumn: "1 / -1", padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <label
+                    htmlFor="staff-password"
+                    style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                  >
+                    Password
+                  </label>
+                  <input
+                    id="staff-password"
+                    type="password"
+                    placeholder="Minimum 8 characters"
+                    minLength={8}
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    required
+                    style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                  />
+                </div>
               )}
-              <input type="text" placeholder="Full Name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
-              <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff"}}>
-                <option value={DEPARTMENT}>{DEPARTMENT}</option>
-              </select>
-              <input type="text" placeholder="Designation" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
-              <input type="text" placeholder="Qualification" value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.target.value })} required style={{ padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
-              <input type="number" min="0" step="0.5" placeholder="Experience (Years)" value={form.experience} onChange={(e) => setForm({ ...form, experience: e.target.value })} required style={{ gridColumn: "1 / -1", padding: 9, borderRadius: 8, border: "1px solid #cbd5e1" }} />
-              <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+
+              <div>
+                <label
+                  htmlFor="staff-full-name"
+                  style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                >
+                  Full Name
+                </label>
+                <input
+                  id="staff-full-name"
+                  type="text"
+                  placeholder="Full Name"
+                  value={form.fullName}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="staff-designation"
+                  style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                >
+                  Designation
+                </label>
+                <input
+                  id="staff-designation"
+                  type="text"
+                  placeholder="e.g. Assistant Professor"
+                  value={form.designation}
+                  onChange={(e) => setForm({ ...form, designation: e.target.value })}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="staff-qualification"
+                  style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                >
+                  Qualification
+                </label>
+                <input
+                  id="staff-qualification"
+                  type="text"
+                  placeholder="e.g. Ph.D., M.E."
+                  value={form.qualification}
+                  onChange={(e) => setForm({ ...form, qualification: e.target.value })}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="staff-experience"
+                  style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                >
+                  Experience (Years)
+                </label>
+                <input
+                  id="staff-experience"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  placeholder="e.g. 5"
+                  value={form.experience}
+                  onChange={(e) => setForm({ ...form, experience: e.target.value })}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                />
+              </div>
+
+              <div style={{ gridColumn: "1 / -1" }}>
+                <label
+                  htmlFor="staff-department"
+                  style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 6, letterSpacing: "0.03em", textTransform: "uppercase" }}
+                >
+                  Department
+                </label>
+                <select
+                  id="staff-department"
+                  value={form.department}
+                  onChange={(e) => setForm({ ...form, department: e.target.value })}
+                  required
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #cbd5e1", background: "#fff", fontSize: 14 }}
+                >
+                  <option value={DEPARTMENT}>{DEPARTMENT}</option>
+                </select>
+              </div>
+
+              <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 12, marginTop: 4, borderTop: "1px solid #e2e8f0" }}>
                 <button type="button" className="btn btn-gray" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Save</button>
+                <button type="submit" className="btn btn-primary">Save Changes</button>
               </div>
             </form>
           </div>
